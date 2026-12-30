@@ -10,6 +10,9 @@ const TILE_SIZE: float = 1.6
 var station_nodes: Dictionary = {} # uid -> Node3D
 var _stations_root: Node3D
 var _floor_root: Node3D
+var _env: Environment
+var _sun: DirectionalLight3D
+var _lantern_lights: Array[OmniLight3D] = []
 
 
 func _ready() -> void:
@@ -32,28 +35,54 @@ func grid_to_world(gx: int, gz: int) -> Vector3:
 	return Vector3(wx, 0.0, wz)
 
 
+func world_to_grid(world_pos: Vector3) -> Vector2i:
+	var gx := int(round(world_pos.x / TILE_SIZE + float(cols - 1) * 0.5))
+	var gz := int(round(world_pos.z / TILE_SIZE + float(rows - 1) * 0.5))
+	return Vector2i(gx, gz)
+
+
+func set_time_of_day_mood(t: float) -> void:
+	# t: 0.0 = 溫暖晨光白天, 0.5 = 黃昏夕陽, 1.0 = 靛藍暖燈夜晚
+	var k := clampf(t, 0.0, 1.0)
+	if _env != null:
+		var day_bg := Color("#f3dfd0")
+		var dusk_bg := Color("#e8b896")
+		var night_bg := Color("#2c3550")
+		_env.background_color = day_bg.lerp(dusk_bg, k * 2.0) if k < 0.5 else dusk_bg.lerp(night_bg, (k - 0.5) * 2.0)
+		_env.ambient_light_color = Color("#fff3e2").lerp(Color("#6d7ba8"), k * 0.7)
+		_env.ambient_light_energy = lerpf(0.68, 0.32, k)
+
+	if _sun != null:
+		_sun.light_color = Color("#fff0d4").lerp(Color("#ff9b54"), minf(1.0, k * 1.4))
+		_sun.light_energy = lerpf(1.18, 0.28, k)
+
+	for l in _lantern_lights:
+		if is_instance_valid(l):
+			l.light_energy = lerpf(0.85, 2.35, k)
+
+
 func _build_environment() -> void:
 	# 柔和暖色吉卜力風格天空與泛光環境
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("#f3dfd0")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#fff3e2")
-	env.ambient_light_energy = 0.65
-	env.glow_enabled = true
-	env.glow_intensity = 0.35
-	env.glow_bloom = 0.15
+	_env = Environment.new()
+	_env.background_mode = Environment.BG_COLOR
+	_env.background_color = Color("#f3dfd0")
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_env.ambient_light_color = Color("#fff3e2")
+	_env.ambient_light_energy = 0.65
+	_env.glow_enabled = true
+	_env.glow_intensity = 0.35
+	_env.glow_bloom = 0.15
 
 	var world_env := WorldEnvironment.new()
-	world_env.environment = env
+	world_env.environment = _env
 	add_child(world_env)
 
-	var sun := DirectionalLight3D.new()
-	sun.light_color = Color("#fff0d4")
-	sun.light_energy = 1.15
-	sun.shadow_enabled = true
-	sun.rotation_degrees = Vector3(-48.0, 32.0, 0.0)
-	add_child(sun)
+	_sun = DirectionalLight3D.new()
+	_sun.light_color = Color("#fff0d4")
+	_sun.light_energy = 1.15
+	_sun.shadow_enabled = true
+	_sun.rotation_degrees = Vector3(-48.0, 32.0, 0.0)
+	add_child(_sun)
 
 
 func _build_floor_and_walls() -> void:
@@ -171,8 +200,9 @@ func _add_lantern(pos: Vector3) -> void:
 	var light := OmniLight3D.new()
 	light.light_color = Color("#ffcf77")
 	light.light_energy = 1.15
-	light.omni_range = 6.5
+	light.omni_range = 7.2
 	holder.add_child(light)
+	_lantern_lights.append(light)
 
 	_floor_root.add_child(holder)
 

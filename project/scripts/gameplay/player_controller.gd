@@ -8,6 +8,7 @@ extends CharacterBody3D
 @export var base_speed: float = 4.8
 @export var world_path: NodePath
 @export var customer_ai_path: NodePath
+@export var layout_controller_path: NodePath
 
 signal feedback_message(msg: String)
 signal held_item_changed(player_index: int, item: Dictionary)
@@ -23,6 +24,7 @@ var _walk_bob: float = 0.0
 var _facing: Vector3 = Vector3(0.0, 0.0, 1.0)
 var _world: BistroWorld
 var _customer_ai: CustomerAI
+var _layout_ctrl: GridLayoutController
 var _highlighted_station: StationNode = null
 
 
@@ -33,6 +35,8 @@ func _ready() -> void:
 		_world = get_node_or_null(world_path)
 	if not customer_ai_path.is_empty():
 		_customer_ai = get_node_or_null(customer_ai_path)
+	if not layout_controller_path.is_empty():
+		_layout_ctrl = get_node_or_null(layout_controller_path)
 
 
 func _build_collision() -> void:
@@ -124,6 +128,13 @@ func _build_cute_chef_visual() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _layout_ctrl != null and _layout_ctrl.is_active:
+		velocity = Vector3.ZERO
+		if _highlighted_station != null:
+			_highlighted_station.set_highlighted(false)
+			_highlighted_station = null
+		return
+
 	var dir := _read_move_input()
 	var move_mult := float(GameState.buffs.get("move_speed", 1.0))
 	var target_vel := dir * base_speed * move_mult

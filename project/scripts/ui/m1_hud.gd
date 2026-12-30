@@ -1,7 +1,12 @@
 extends CanvasLayer
-## 暖燈雙人小館 HUD（M2：金幣、愛心、手持物品、行動提示、日式菜單小抄）
+## 暖燈雙人小館 HUD（M3：日夜開店/打烊、動線裝修工具列、小館商店＋倉庫、當日溫馨結算）
 
 @export var player1_path: NodePath
+@export var day_cycle_path: NodePath
+@export var layout_controller_path: NodePath
+
+var _day_cycle: DayCycle
+var _layout_ctrl: GridLayoutController
 
 var _status_label: Label
 var _camera_label: Label
@@ -9,11 +14,31 @@ var _held_label: Label
 var _toast_label: Label
 var _toast_timer: float = 0.0
 
+var _btn_day_action: Button
+var _btn_layout: Button
+var _btn_shop: Button
+var _layout_bar: HBoxContainer
+
+var _shop_panel: PanelContainer
+var _shop_list: VBoxContainer
+var _warehouse_list: VBoxContainer
+
+var _summary_panel: PanelContainer
+var _summary_text: Label
+
 
 func _ready() -> void:
+	if not day_cycle_path.is_empty():
+		_day_cycle = get_node_or_null(day_cycle_path)
+	if not layout_controller_path.is_empty():
+		_layout_ctrl = get_node_or_null(layout_controller_path)
+
 	_build_ui()
+
 	EventBus.camera_mode_changed.connect(_on_camera_mode_changed)
 	EventBus.order_served.connect(_on_order_served)
+	EventBus.day_phase_changed.connect(_on_day_phase_changed)
+	EventBus.furniture_changed.connect(_on_furniture_changed)
 	EventBus.save_completed.connect(_on_save_completed)
 
 	if not player1_path.is_empty():
@@ -22,7 +47,14 @@ func _ready() -> void:
 			p1.feedback_message.connect(show_toast)
 			p1.held_item_changed.connect(_on_held_item_changed)
 
+	if _day_cycle != null:
+		_day_cycle.summary_ready.connect(_on_summary_ready)
+	if _layout_ctrl != null:
+		_layout_ctrl.layout_mode_changed.connect(_on_layout_mode_changed)
+		_layout_ctrl.layout_message.connect(show_toast)
+
 	_refresh_status()
+	_refresh_day_button()
 
 
 func _process(delta: float) -> void:
@@ -35,49 +67,283 @@ func _process(delta: float) -> void:
 func _build_ui() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 18)
-	margin.add_theme_constant_override("margin_top", 14)
-	margin.add_theme_constant_override("margin_right", 18)
-	margin.add_theme_constant_override("margin_bottom", 14)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override("margin_left", 16)
+	margin.add_theme_constant_override("margin_top", 12)
+	margin.add_theme_constant_override("margin_right", 16)
+	margin.add_theme_constant_override("margin_bottom", 12)
 	add_child(margin)
 
 	var vbox := VBoxContainer.new()
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_theme_constant_override("separation", 8)
 	margin.add_child(vbox)
 
-	# 頂部狀態列
+	# 頂部狀態與功能列
 	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 16)
+	top_bar.add_theme_constant_override("separation", 10)
 	vbox.add_child(top_bar)
 
 	_status_label = _make_pill("")
 	top_bar.add_child(_status_label)
 
-	_camera_label = _make_pill("視角：俯視縮放 3D（按 V 切換）")
-	top_bar.add_child(_camera_label)
+	var top_spacer := Control.new()
+	top_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_bar.add_child(top_spacer)
 
-	_held_label = _make_pill("P1 手持：空手")
-	top_bar.add_child(_held_label)
+	_btn_day_action = _make_button("🏮 掛出暖簾・開店")
+	_btn_day_action.pressed.connect(_on_day_action_pressed)
+	top_bar.add_child(_btn_day_action)
 
-	# 日式料理小抄（固定顯示在左上，零記憶壓力）
-	var recipe_hint := _make_pill("📖 招牌拉麵：碗 + 熟麵 + 醬油高湯 + 叉燒（+溏心蛋加分） | 鮭魚飯糰：碗 + 白飯 + 切鮭魚 + 海苔 | 熱抹茶：抹茶茶台直接沖泡", 13)
+	_btn_layout = _make_button("🛠️ 裝修動線 (B)")
+	_btn_layout.pressed.connect(func(): if _layout_ctrl: _layout_ctrl.toggle_layout_mode())
+	top_bar.add_child(_btn_layout)
+
+	_btn_shop = _make_button("🛒 小館商店＆倉庫")
+	_btn_shop.pressed.connect(_toggle_shop_panel)
+	top_bar.add_child(_btn_shop)
+
+	# 次列：視角 + 手持 + 料理小抄
+	var sub_bar := HBoxContainer.new()
+	sub_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sub_bar.add_theme_constant_override("separation", 16)
+	vbox.add_child(sub_bar)
+
+	_camera_label = _make_pill("視角：俯視縮放 3D（V 切換）", 13)
+	sub_bar.add_child(_camera_label)
+
+	_held_label = _make_pill("P1 手持：空手", 13)
+	sub_bar.add_child(_held_label)
+
+	var recipe_hint := _make_pill("📖 拉麵=碗+熟麵+高湯+叉燒(+蛋加分) | 飯糰=碗+白飯+切鮭魚+海苔 | 抹茶=茶台直沖", 12)
 	vbox.add_child(recipe_hint)
 
-	# 溫馨提示 Toast
-	_toast_label = _make_pill("", 17)
+	# 提示 Toast
+	_toast_label = _make_pill("", 16)
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast_label.add_theme_color_override("font_color", Color("#c8553d"))
 	_toast_label.visible = false
 	vbox.add_child(_toast_label)
 
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_child(spacer)
+	var mid_spacer := Control.new()
+	mid_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(mid_spacer)
 
-	# 底部操作提示
-	var hint := _make_pill("P1: WASD 散步 / E 或空白鍵 互動 / Q 比心  |  P2: 方向鍵 / Enter 互動  |  V 切換雙視角  |  無倒數・絕不燒焦", 14)
+	# 裝修模式專用工具列（進入裝修才出現）
+	_layout_bar = HBoxContainer.new()
+	_layout_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_layout_bar.add_theme_constant_override("separation", 10)
+	_layout_bar.visible = false
+	vbox.add_child(_layout_bar)
+
+	var btn_rot := _make_button("🔄 旋轉 (R)")
+	btn_rot.pressed.connect(func(): if _layout_ctrl: _layout_ctrl.rotate_picked())
+	_layout_bar.add_child(btn_rot)
+
+	var btn_store := _make_button("📦 收進倉庫 (X)")
+	btn_store.pressed.connect(func(): if _layout_ctrl: _layout_ctrl.store_picked_to_warehouse())
+	_layout_bar.add_child(btn_store)
+
+	var btn_done := _make_button("✅ 完成裝修")
+	btn_done.pressed.connect(func(): if _layout_ctrl: _layout_ctrl.set_layout_mode(false))
+	_layout_bar.add_child(btn_done)
+
+	# 底部溫馨操作提示
+	var hint := _make_pill("P1: WASD / E互動 / Q比心  |  P2: 方向鍵 / Enter互動  |  V 雙視角  |  B 裝修動線  |  無倒數・絕不燒焦", 13)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(hint)
+
+	_build_shop_panel()
+	_build_summary_panel()
+
+
+func _build_shop_panel() -> void:
+	_shop_panel = PanelContainer.new()
+	_shop_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_shop_panel.custom_minimum_size = Vector2(560, 420)
+	_shop_panel.visible = false
+	add_child(_shop_panel)
+
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 18)
+	m.add_theme_constant_override("margin_top", 16)
+	m.add_theme_constant_override("margin_right", 18)
+	m.add_theme_constant_override("margin_bottom", 16)
+	_shop_panel.add_child(m)
+
+	var root_v := VBoxContainer.new()
+	root_v.add_theme_constant_override("separation", 10)
+	m.add_child(root_v)
+
+	var head := HBoxContainer.new()
+	root_v.add_child(head)
+	var title := Label.new()
+	title.text = "🛒 小館商店 & 倉庫（購買後隨時可裝修移動）"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var close_btn := _make_button("✕ 關閉")
+	close_btn.pressed.connect(func(): _shop_panel.visible = false)
+	head.add_child(close_btn)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_v.add_child(scroll)
+
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 8)
+	scroll.add_child(content)
+
+	var wh_hdr := Label.new()
+	wh_hdr.text = "📦 倉庫收納（點一下可重新擺回店裡）"
+	content.add_child(wh_hdr)
+	_warehouse_list = VBoxContainer.new()
+	content.add_child(_warehouse_list)
+
+	var shop_hdr := Label.new()
+	shop_hdr.text = "✨ 添購設備與溫馨裝飾"
+	content.add_child(shop_hdr)
+	_shop_list = VBoxContainer.new()
+	content.add_child(_shop_list)
+
+
+func _build_summary_panel() -> void:
+	_summary_panel = PanelContainer.new()
+	_summary_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_summary_panel.custom_minimum_size = Vector2(420, 260)
+	_summary_panel.visible = false
+	add_child(_summary_panel)
+
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 24)
+	m.add_theme_constant_override("margin_top", 20)
+	m.add_theme_constant_override("margin_right", 24)
+	m.add_theme_constant_override("margin_bottom", 20)
+	_summary_panel.add_child(m)
+
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	m.add_child(v)
+
+	var title := Label.new()
+	title.text = "🌙 辛苦了！今日暖心小結算"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 20)
+	v.add_child(title)
+
+	_summary_text = Label.new()
+	_summary_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_summary_text)
+
+	var btn_next := _make_button("☀️ 迎接明天（已自動存檔）")
+	btn_next.pressed.connect(_on_next_day_pressed)
+	v.add_child(btn_next)
+
+
+func _refresh_shop_panel() -> void:
+	for c in _warehouse_list.get_children():
+		c.queue_free()
+	for c in _shop_list.get_children():
+		c.queue_free()
+
+	var wh: Array = GameState.layout.get("warehouse", [])
+	if wh.is_empty():
+		var empty_lbl := Label.new()
+		empty_lbl.text = "（目前倉庫是空的，裝修模式下按 X 可收納家具）"
+		_warehouse_list.add_child(empty_lbl)
+	else:
+		for st_type in wh:
+			var def := DataRegistry.get_station(str(st_type))
+			var row := HBoxContainer.new()
+			var lbl := Label.new()
+			lbl.text = str(def.get("name", st_type))
+			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var btn := _make_button("擺放到店裡")
+			btn.pressed.connect(func():
+				_shop_panel.visible = false
+				if _layout_ctrl:
+					_layout_ctrl.start_place_from_warehouse(str(st_type))
+			)
+			row.add_child(lbl)
+			row.add_child(btn)
+			_warehouse_list.add_child(row)
+
+	for st_id in DataRegistry.stations.keys():
+		var def: Dictionary = DataRegistry.stations[st_id]
+		var price := int(def.get("price", 80))
+		var cozy := int(def.get("cozy_bonus", 0))
+		var row := HBoxContainer.new()
+		var lbl := Label.new()
+		lbl.text = "%s  （溫馨小費 +%d）" % [str(def.get("name", st_id)), cozy * 5]
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var btn := _make_button("🪙 %d 購買" % price)
+		btn.disabled = GameState.coins < price
+		btn.pressed.connect(func():
+			if _layout_ctrl and _layout_ctrl.buy_station(str(st_id)):
+				_refresh_status()
+				_refresh_shop_panel()
+		)
+		row.add_child(lbl)
+		row.add_child(btn)
+		_shop_list.add_child(row)
+
+
+func _toggle_shop_panel() -> void:
+	_shop_panel.visible = not _shop_panel.visible
+	if _shop_panel.visible:
+		_refresh_shop_panel()
+
+
+func _on_day_action_pressed() -> void:
+	if _day_cycle == null:
+		return
+	if GameState.day_phase == "PREP":
+		if _layout_ctrl and _layout_ctrl.is_active:
+			_layout_ctrl.set_layout_mode(false)
+		_day_cycle.start_business()
+		show_toast("暖簾掛出囉！開始悠閒營業～")
+	elif GameState.day_phase == "OPEN":
+		_day_cycle.request_close_business()
+		show_toast("準備打烊～等場上客人開心吃完就結算囉！")
+
+
+func _on_next_day_pressed() -> void:
+	_summary_panel.visible = false
+	if _day_cycle != null:
+		_day_cycle.start_next_day()
+		show_toast("早安！Day %d 開始，可以先整理動線再開店喔～" % GameState.day)
+
+
+func _on_summary_ready(report: Dictionary) -> void:
+	_summary_text.text = "Day %d 圓滿結束！\n\n今日招待：%d 位客人\n今日收入：🪙 %d\n今日愛心：💖 %d\n\n累計金幣：🪙 %d  |  累計愛心：💖 %d" % [
+		report.get("day", 1),
+		report.get("today_served", 0),
+		report.get("today_coins", 0),
+		report.get("today_hearts", 0),
+		report.get("total_coins", 0),
+		report.get("total_hearts", 0),
+	]
+	_summary_panel.visible = true
+
+
+func _refresh_day_button() -> void:
+	if _btn_day_action == null:
+		return
+	match GameState.day_phase:
+		"PREP":
+			_btn_day_action.text = "🏮 掛出暖簾・開店"
+			_btn_day_action.disabled = false
+		"OPEN":
+			_btn_day_action.text = "🌙 休息打烊"
+			_btn_day_action.disabled = false
+		"CLOSING":
+			_btn_day_action.text = "☕ 等待最後客人吃完..."
+			_btn_day_action.disabled = true
+		_:
+			_btn_day_action.text = "✨ 結算中"
+			_btn_day_action.disabled = true
 
 
 func _make_pill(text: String, font_size: int = 15) -> Label:
@@ -90,19 +356,35 @@ func _make_pill(text: String, font_size: int = 15) -> Label:
 	return lbl
 
 
+func _make_button(text: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	return b
+
+
 func show_toast(msg: String) -> void:
 	if _toast_label == null:
 		return
 	_toast_label.text = msg
 	_toast_label.visible = true
-	_toast_timer = 2.4
+	_toast_timer = 2.6
 
 
 func _refresh_status() -> void:
 	if _status_label:
-		_status_label.text = "Day %d  |  %s  |  🪙 %d  |  💖 %d  |  已招待 %d 位" % [
-			GameState.day, GameState.shop_name, GameState.coins, GameState.hearts, GameState.total_served
+		var phase_txt := "☀️ 備貨中" if GameState.day_phase == "PREP" else \
+			"🏮 營業中" if GameState.day_phase == "OPEN" else \
+			"🌙 打烊收尾" if GameState.day_phase == "CLOSING" else "✨ 結算"
+		_status_label.text = "Day %d [%s] | 🪙 %d | 💖 %d | 溫馨小費 +%d" % [
+			GameState.day, phase_txt, GameState.coins, GameState.hearts, GameState.get_cozy_tip_bonus()
 		]
+
+
+func _on_layout_mode_changed(active: bool) -> void:
+	if _layout_bar:
+		_layout_bar.visible = active
+	if _btn_layout:
+		_btn_layout.text = "✅ 完成裝修 (B)" if active else "🛠️ 裝修動線 (B)"
 
 
 func _on_held_item_changed(p_idx: int, item: Dictionary) -> void:
@@ -112,10 +394,19 @@ func _on_held_item_changed(p_idx: int, item: Dictionary) -> void:
 
 func _on_camera_mode_changed(mode_name: String) -> void:
 	if _camera_label:
-		_camera_label.text = "視角：%s（按 V 切換）" % mode_name
+		_camera_label.text = "視角：%s（V 切換）" % mode_name
+
+
+func _on_day_phase_changed(_new_phase: String, _day_num: int) -> void:
+	_refresh_status()
+	_refresh_day_button()
 
 
 func _on_order_served(_cust_id: String, _recipe_id: String, _prefs: Array, _tips: int) -> void:
+	_refresh_status()
+
+
+func _on_furniture_changed(_action: String, _station_data: Dictionary) -> void:
 	_refresh_status()
 
 

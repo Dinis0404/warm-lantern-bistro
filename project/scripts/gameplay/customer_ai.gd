@@ -15,14 +15,20 @@ func _ready() -> void:
 		_world = get_node_or_null(world_path)
 
 
+func get_active_customer_count() -> int:
+	return _customers.size()
+
+
 func _process(delta: float) -> void:
 	if _world == null:
 		return
 
-	_spawn_timer -= delta
-	if _spawn_timer <= 0.0:
-		_try_welcome_guest()
-		_spawn_timer = 6.0
+	# 只有在 OPEN 營業階段才會迎接新客人（PREP 與 CLOSING 不進新客）
+	if GameState.day_phase == "OPEN":
+		_spawn_timer -= delta
+		if _spawn_timer <= 0.0:
+			_try_welcome_guest()
+			_spawn_timer = 6.0
 
 	# 處理正在開心用餐的客人
 	for i in range(_customers.size() - 1, -1, -1):
