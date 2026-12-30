@@ -1,15 +1,15 @@
 # 《暖燈雙人小館》開發規劃文檔（Development Plan）
 
 > **對應企劃**：[GAME_DESIGN_PLAN.md](./GAME_DESIGN_PLAN.md)  
+> **狀態**：**已定案（技術棧：Godot 4.x / GDScript）**  
 > **文件目的**：定義技術架構、資料結構、模組接口、聯機協定、存檔格式、Git 備份規範與 M1～M5 工程任務清單。
 
 ---
 
 ## 一、 技術架構總覽
 
-### 1.1 推薦技術棧（桌面版優先）
-* **主引擎**：**Godot 4.x（GDScript）** — 免費開源、輕量、3D 渲染與 UI 開發快，打包 Windows/macOS 簡單。
-  * *備選方案*：若改選 **Tauri + Three.js**，下列的 `data/*.json`、事件匯流排、存檔結構與聯機封包格式皆可直接沿用。
+### 1.1 已確認技術棧（桌面版）
+* **主引擎**：**Godot 4.x（Standard Edition / GDScript）** — 免費開源、輕量免安裝、內建柔和陰影／泛光／粒子／日夜光影與可視化編輯器，打包 Windows/macOS 簡單。
 * **聯機架構**：**房主權威（Host-Authoritative）**
   * 透過 `NetworkAdapter` 抽象層隔離底層傳輸，開發期用 `ENet`（本機／區域網直連），正式版無痛切換成 **Steam P2P（GodotSteam）** 或 **輕量 WebSocket/WebRTC 信令中繼**。
 * **資料與存檔**：純 JSON 資料驅動（方便後續擴充與版控 diff）。
