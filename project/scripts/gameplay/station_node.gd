@@ -330,6 +330,7 @@ func _finish_processing() -> void:
 	_refresh_item_visual()
 	_status_label.text = "✨ 保溫完成"
 	_update_label_visibility()
+	CozyAudio.play_ding()
 
 
 func interact(player: PlayerController, customer_ai: Node) -> String:

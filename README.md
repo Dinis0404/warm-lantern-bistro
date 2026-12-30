@@ -1,20 +1,28 @@
 # 暖燈雙人小館（Warm Lantern Bistro 3D）
 
-一款 **零壓力、慢慢玩、耐玩有深度** 的 **Godot 4 3D 雙人休閒日式拉麵與居酒屋經營遊戲**。
+一款 **零壓力、慢慢玩、耐玩有深度** 的 **Godot 4.8 3D 雙人休閒日式拉麵與居酒屋經營遊戲**。
 
 ## 文件索引
 * 遊戲企劃書：[GAME_DESIGN_PLAN.md](./GAME_DESIGN_PLAN.md)
 * 工程開發規劃：[DEVELOPMENT_PLAN.md](./DEVELOPMENT_PLAN.md)
 
-## 如何開啟專案（Godot 4.3+）
-1. 至 [Godot 官網](https://godotengine.org/download/) 下載 **Godot 4.3+ Standard Edition**（免安裝，解壓縮即可執行）。
-2. 打開 Godot Project Manager，點選 **Import**，選擇 `project/project.godot`。
-3. 進入編輯器後按右上角 **▶️（F5）** 即可執行！
+## 如何開啟與試玩（Godot 4.8）
+1. 打開 Godot 4.8，匯入 `project/project.godot`。
+2. 按 **`F5`**（或點右上角 **▶️**）即可開始遊玩！
 
-## 目前里程碑（M1：`v0.1-skeleton`）
-* 完整資料驅動 JSON（`project/data/*.json`）
-* `EventBus`、`DataRegistry`、`GameState`、`SaveManager`（含自動存檔與版本欄位）
-* `NetworkAdapter` 聯機抽象接口
-* 溫馨日式木屋 3D 場景（暖簾、格子窗、和紙燈籠、初始家具布局）
-* 雙人角色散步（P1 `WASD` + `Q` 比心 / P2 `方向鍵`）
-* 雙視角平滑切換（按 `V` 切換 **自由旋轉縮放俯視 3D** ↔ **第三人稱跟隨**，右鍵旋轉、滾輪縮放）
+## 完整功能清單（M1～M5 已全部完成）
+* **M1 骨架與雙視角**（`v0.1-skeleton`）：6 張資料驅動 JSON、`EventBus`、`DataRegistry`、`GameState`、`SaveManager`、按 `V` 平滑切換「俯視縮放旋轉 3D ↔ 第三人稱跟隨」
+* **M2 零壓力日式料理鏈**（`v0.2-cooking`）：招牌醬油拉麵（含溏心蛋喜好加分）、手捏鮭魚飯糰、暖心熱抹茶；煮好自動保溫絕不燒焦、客人無倒數不氣走
+* **M3 悠閒日夜制與網格裝修**（`v0.3-layout-day`）：手動開店／打烊與晨光→夕陽→暖夜光影、按 `B` 裝修移動／`R` 旋轉／`X` 收進倉庫、BFS 防堵路檢查、商店購買與當日暖心結算
+* **M4 視覺升級與成長圖鑑**（`v0.4-save-growth`）：日式木屋格柵障子窗、串燈與多層次 3D 家具、動物熟客造型（阿狸／小橘貓／白兔小姐）、小館靈感卡（解鎖味噌拉麵／鮭魚握壽司與正向增益）、食譜熟練度與熟客圖鑑
+* **M5 雙人聯機與質感打磨**（`v0.5-coop-polish`）：`ENetAdapter` 雙人開房／加入、雙人同時比心「默契合奏 Bonus」、程序化柔和木質／銅鈴／愛心音效（`CozyAudio`）、暖色日式咖啡廳圓角 UI 主題
+
+## 操作說明
+* **P1 店長**：`WASD` 散步 / `E` 或 `空白鍵` 互動 / `Q` 比心
+* **P2 夥伴**：`方向鍵` 散步 / `Enter` 或 `右 Shift` 互動 / `/` 比心（兩人 3 秒內互相呼應觸發雙人合奏加分！）
+* **視角與裝修**：`V` 切換雙視角（右鍵旋轉、滾輪縮放） / `B` 裝修模式（`R` 旋轉、`X` 收進倉庫）
+* **測試雙人聯機**：本機開兩個遊戲視窗，一邊點「🤝 雙人聯機 → 建立小館房間」，另一邊輸入 `127.0.0.1` 點「加入小館」即可連線！
+
+## 如何打包成 `.exe` 給朋友直接玩（朋友免裝 Godot）
+1. 在 Godot 編輯器上方選單點 **編輯器（Editor）→ 管理匯出樣板（Manage Export Templates）→ 下載並安裝**。
+2. 點 **專案（Project）→ 匯出（Export）→ 新增 Windows Desktop**，即可一鍵匯出獨立 `.exe` 傳給朋友雙擊遊玩！

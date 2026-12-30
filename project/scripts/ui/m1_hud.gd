@@ -1,14 +1,16 @@
 extends CanvasLayer
-## 暖燈雙人小館 HUD（M4：日夜開店/打烊、動線裝修、商店＆倉庫、食譜與熟客圖鑑、靈感卡二選一、存檔）
+## 暖燈雙人小館 HUD（M5：暖色日式主題美化、日夜、裝修、商店、圖鑑、靈感卡、ENet 雙人聯機、音效開關）
 
 @export var player1_path: NodePath
 @export var day_cycle_path: NodePath
 @export var layout_controller_path: NodePath
 @export var perk_system_path: NodePath
+@export var net_adapter_path: NodePath
 
 var _day_cycle: DayCycle
 var _layout_ctrl: GridLayoutController
 var _perk_sys: PerkSystem
+var _net: ENetAdapter
 
 var _status_label: Label
 var _camera_label: Label
@@ -18,6 +20,7 @@ var _toast_timer: float = 0.0
 
 var _btn_day_action: Button
 var _btn_layout: Button
+var _btn_mute: Button
 var _layout_bar: HBoxContainer
 
 var _shop_panel: PanelContainer
@@ -27,6 +30,10 @@ var _warehouse_list: VBoxContainer
 var _codex_panel: PanelContainer
 var _codex_recipes_list: VBoxContainer
 var _codex_guests_list: VBoxContainer
+
+var _coop_panel: PanelContainer
+var _coop_status_lbl: Label
+var _ip_input: LineEdit
 
 var _perk_panel: PanelContainer
 var _perk_cards_box: HBoxContainer
@@ -42,6 +49,8 @@ func _ready() -> void:
 		_layout_ctrl = get_node_or_null(layout_controller_path)
 	if not perk_system_path.is_empty():
 		_perk_sys = get_node_or_null(perk_system_path)
+	if not net_adapter_path.is_empty():
+		_net = get_node_or_null(net_adapter_path)
 
 	_build_ui()
 
@@ -64,6 +73,8 @@ func _ready() -> void:
 		_layout_ctrl.layout_message.connect(show_toast)
 	if _perk_sys != null:
 		_perk_sys.perk_choices_ready.connect(_on_perk_choices_ready)
+	if _net != null:
+		_net.status_message.connect(_on_net_status)
 
 	_refresh_status()
 	_refresh_day_button()
@@ -76,7 +87,61 @@ func _process(delta: float) -> void:
 			_toast_label.visible = false
 
 
+func _build_cozy_theme() -> Theme:
+	var th := Theme.new()
+
+	var panel_sb := StyleBoxFlat.new()
+	panel_sb.bg_color = Color(1.0, 0.98, 0.94, 0.96)
+	panel_sb.border_color = Color("#c99663")
+	panel_sb.set_border_width_all(3)
+	panel_sb.set_corner_radius_all(18)
+	th.set_stylebox("panel", "PanelContainer", panel_sb)
+
+	var btn_norm := StyleBoxFlat.new()
+	btn_norm.bg_color = Color("#fff6e8")
+	btn_norm.border_color = Color("#d4a373")
+	btn_norm.set_border_width_all(2)
+	btn_norm.set_corner_radius_all(14)
+	btn_norm.content_margin_left = 12
+	btn_norm.content_margin_right = 12
+	btn_norm.content_margin_top = 6
+	btn_norm.content_margin_bottom = 6
+
+	var btn_hover := btn_norm.duplicate() as StyleBoxFlat
+	btn_hover.bg_color = Color("#ffebd1")
+	btn_hover.border_color = Color("#e09f3e")
+
+	var btn_pressed := btn_norm.duplicate() as StyleBoxFlat
+	btn_pressed.bg_color = Color("#f6bd60")
+
+	th.set_stylebox("normal", "Button", btn_norm)
+	th.set_stylebox("hover", "Button", btn_hover)
+	th.set_stylebox("pressed", "Button", btn_pressed)
+	th.set_color("font_color", "Button", Color("#4a3f35"))
+	th.set_color("font_hover_color", "Button", Color("#3a2e25"))
+	th.set_color("font_pressed_color", "Button", Color("#3a2e25"))
+	th.set_color("font_color", "Label", Color("#4a3f35"))
+
+	var edit_sb := StyleBoxFlat.new()
+	edit_sb.bg_color = Color("#ffffff")
+	edit_sb.border_color = Color("#d4a373")
+	edit_sb.set_border_width_all(2)
+	edit_sb.set_corner_radius_all(10)
+	edit_sb.content_margin_left = 10
+	edit_sb.content_margin_right = 10
+	th.set_stylebox("normal", "LineEdit", edit_sb)
+	th.set_color("font_color", "LineEdit", Color("#4a3f35"))
+
+	return th
+
+
 func _build_ui() -> void:
+	var root_ctrl := Control.new()
+	root_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_ctrl.theme = _build_cozy_theme()
+	add_child(root_ctrl)
+
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -84,14 +149,14 @@ func _build_ui() -> void:
 	margin.add_theme_constant_override("margin_top", 12)
 	margin.add_theme_constant_override("margin_right", 16)
 	margin.add_theme_constant_override("margin_bottom", 12)
-	add_child(margin)
+	root_ctrl.add_child(margin)
 
 	var vbox := VBoxContainer.new()
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_theme_constant_override("separation", 8)
 	margin.add_child(vbox)
 
-	# 頂部狀態與按鈕列
+	# 頂部狀態與功能列
 	var top_bar := HBoxContainer.new()
 	top_bar.add_theme_constant_override("separation", 8)
 	vbox.add_child(top_bar)
@@ -104,7 +169,7 @@ func _build_ui() -> void:
 	top_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_bar.add_child(top_spacer)
 
-	_btn_day_action = _make_button("🏮 掛出暖簾・開店")
+	_btn_day_action = _make_button("🏮 開店")
 	_btn_day_action.pressed.connect(_on_day_action_pressed)
 	top_bar.add_child(_btn_day_action)
 
@@ -112,7 +177,7 @@ func _build_ui() -> void:
 	_btn_layout.pressed.connect(func(): if _layout_ctrl: _layout_ctrl.toggle_layout_mode())
 	top_bar.add_child(_btn_layout)
 
-	var btn_shop := _make_button("🛒 商店＆倉庫")
+	var btn_shop := _make_button("🛒 商店")
 	btn_shop.pressed.connect(_toggle_shop_panel)
 	top_bar.add_child(btn_shop)
 
@@ -120,11 +185,23 @@ func _build_ui() -> void:
 	btn_codex.pressed.connect(_toggle_codex_panel)
 	top_bar.add_child(btn_codex)
 
-	var btn_save := _make_button("💾 存檔")
+	var btn_coop := _make_button("🤝 雙人聯機")
+	btn_coop.pressed.connect(_toggle_coop_panel)
+	top_bar.add_child(btn_coop)
+
+	var btn_save := _make_button("💾")
+	btn_save.tooltip_text = "立即手動存檔"
 	btn_save.pressed.connect(func():
 		if SaveManager.save_slot():
 			show_toast("已手動備份進度囉！"))
 	top_bar.add_child(btn_save)
+
+	_btn_mute = _make_button("🔊")
+	_btn_mute.tooltip_text = "切換音效"
+	_btn_mute.pressed.connect(func():
+		var m := CozyAudio.toggle_mute()
+		_btn_mute.text = "🔇" if m else "🔊")
+	top_bar.add_child(_btn_mute)
 
 	# 次列：視角 + 手持 + 料理小抄
 	var sub_bar := HBoxContainer.new()
@@ -173,22 +250,23 @@ func _build_ui() -> void:
 	_layout_bar.add_child(btn_done)
 
 	# 底部溫馨操作提示
-	var hint := _make_pill("P1: WASD / E互動 / Q比心  |  P2: 方向鍵 / Enter互動  |  V 雙視角  |  B 裝修  |  無倒數・絕不燒焦", 13)
+	var hint := _make_pill("P1: WASD / E互動 / Q比心  |  P2: 方向鍵 / Enter互動 / '/'比心（雙人同時比心觸發合奏加分！） |  V 雙視角  |  B 裝修", 13)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(hint)
 
-	_build_shop_panel()
-	_build_codex_panel()
-	_build_perk_panel()
-	_build_summary_panel()
+	_build_shop_panel(root_ctrl)
+	_build_codex_panel(root_ctrl)
+	_build_coop_panel(root_ctrl)
+	_build_perk_panel(root_ctrl)
+	_build_summary_panel(root_ctrl)
 
 
-func _build_shop_panel() -> void:
+func _build_shop_panel(parent: Control) -> void:
 	_shop_panel = PanelContainer.new()
 	_shop_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_shop_panel.custom_minimum_size = Vector2(560, 420)
 	_shop_panel.visible = false
-	add_child(_shop_panel)
+	parent.add_child(_shop_panel)
 
 	var m := MarginContainer.new()
 	m.add_theme_constant_override("margin_left", 18)
@@ -233,12 +311,12 @@ func _build_shop_panel() -> void:
 	content.add_child(_shop_list)
 
 
-func _build_codex_panel() -> void:
+func _build_codex_panel(parent: Control) -> void:
 	_codex_panel = PanelContainer.new()
 	_codex_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_codex_panel.custom_minimum_size = Vector2(580, 420)
 	_codex_panel.visible = false
-	add_child(_codex_panel)
+	parent.add_child(_codex_panel)
 
 	var m := MarginContainer.new()
 	m.add_theme_constant_override("margin_left", 18)
@@ -283,12 +361,71 @@ func _build_codex_panel() -> void:
 	content.add_child(_codex_guests_list)
 
 
-func _build_perk_panel() -> void:
+func _build_coop_panel(parent: Control) -> void:
+	_coop_panel = PanelContainer.new()
+	_coop_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_coop_panel.custom_minimum_size = Vector2(460, 270)
+	_coop_panel.visible = false
+	parent.add_child(_coop_panel)
+
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 22)
+	m.add_theme_constant_override("margin_top", 18)
+	m.add_theme_constant_override("margin_right", 22)
+	m.add_theme_constant_override("margin_bottom", 18)
+	_coop_panel.add_child(m)
+
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	m.add_child(v)
+
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var title := Label.new()
+	title.text = "🤝 雙人聯機小館（ENet 直連）"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var close_btn := _make_button("✕")
+	close_btn.pressed.connect(func(): _coop_panel.visible = false)
+	head.add_child(close_btn)
+
+	_coop_status_lbl = Label.new()
+	_coop_status_lbl.text = "目前狀態：本機單人／同機雙人模式"
+	v.add_child(_coop_status_lbl)
+
+	var btn_host := _make_button("🏡 建立小館房間（房主・Port 7777）")
+	btn_host.pressed.connect(func():
+		if _net:
+			_net.host_room(7777, 2))
+	v.add_child(btn_host)
+
+	var join_row := HBoxContainer.new()
+	join_row.add_theme_constant_override("separation", 8)
+	v.add_child(join_row)
+	_ip_input = LineEdit.new()
+	_ip_input.text = "127.0.0.1"
+	_ip_input.placeholder_text = "輸入房主 IP（本機雙開用 127.0.0.1）"
+	_ip_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	join_row.add_child(_ip_input)
+	var btn_join := _make_button("加入小館")
+	btn_join.pressed.connect(func():
+		if _net:
+			_net.join_room(_ip_input.text.strip_edges(), 7777))
+	join_row.add_child(btn_join)
+
+	var btn_leave := _make_button("🚪 離開房間（切回本機）")
+	btn_leave.pressed.connect(func():
+		if _net:
+			_net.leave_room())
+	v.add_child(btn_leave)
+
+
+func _build_perk_panel(parent: Control) -> void:
 	_perk_panel = PanelContainer.new()
 	_perk_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_perk_panel.custom_minimum_size = Vector2(540, 250)
 	_perk_panel.visible = false
-	add_child(_perk_panel)
+	parent.add_child(_perk_panel)
 
 	var m := MarginContainer.new()
 	m.add_theme_constant_override("margin_left", 22)
@@ -313,12 +450,12 @@ func _build_perk_panel() -> void:
 	v.add_child(_perk_cards_box)
 
 
-func _build_summary_panel() -> void:
+func _build_summary_panel(parent: Control) -> void:
 	_summary_panel = PanelContainer.new()
 	_summary_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_summary_panel.custom_minimum_size = Vector2(420, 260)
 	_summary_panel.visible = false
-	add_child(_summary_panel)
+	parent.add_child(_summary_panel)
 
 	var m := MarginContainer.new()
 	m.add_theme_constant_override("margin_left", 24)
@@ -344,6 +481,34 @@ func _build_summary_panel() -> void:
 	var btn_next := _make_button("☀️ 迎接明天（已自動存檔）")
 	btn_next.pressed.connect(_on_next_day_pressed)
 	v.add_child(btn_next)
+
+
+func _close_all_modals() -> void:
+	_shop_panel.visible = false
+	_codex_panel.visible = false
+	_coop_panel.visible = false
+
+
+func _toggle_shop_panel() -> void:
+	var will_open := not _shop_panel.visible
+	_close_all_modals()
+	_shop_panel.visible = will_open
+	if will_open:
+		_refresh_shop_panel()
+
+
+func _toggle_codex_panel() -> void:
+	var will_open := not _codex_panel.visible
+	_close_all_modals()
+	_codex_panel.visible = will_open
+	if will_open:
+		_refresh_codex_panel()
+
+
+func _toggle_coop_panel() -> void:
+	var will_open := not _coop_panel.visible
+	_close_all_modals()
+	_coop_panel.visible = will_open
 
 
 func _refresh_codex_panel() -> void:
@@ -446,18 +611,11 @@ func _on_perk_choices_ready(choices: Array) -> void:
 	_perk_panel.visible = true
 
 
-func _toggle_shop_panel() -> void:
-	_codex_panel.visible = false
-	_shop_panel.visible = not _shop_panel.visible
-	if _shop_panel.visible:
-		_refresh_shop_panel()
-
-
-func _toggle_codex_panel() -> void:
-	_shop_panel.visible = false
-	_codex_panel.visible = not _codex_panel.visible
-	if _codex_panel.visible:
-		_refresh_codex_panel()
+func _on_net_status(msg: String) -> void:
+	if _coop_status_lbl:
+		_coop_status_lbl.text = msg
+	show_toast(msg)
+	_refresh_status()
 
 
 func _on_day_action_pressed() -> void:
@@ -497,16 +655,16 @@ func _refresh_day_button() -> void:
 		return
 	match GameState.day_phase:
 		"PREP":
-			_btn_day_action.text = "🏮 掛出暖簾・開店"
+			_btn_day_action.text = "🏮 開店"
 			_btn_day_action.disabled = false
 		"OPEN":
-			_btn_day_action.text = "🌙 休息打烊"
+			_btn_day_action.text = "🌙 打烊"
 			_btn_day_action.disabled = false
 		"CLOSING":
-			_btn_day_action.text = "☕ 等待最後客人吃完..."
+			_btn_day_action.text = "☕ 收尾中..."
 			_btn_day_action.disabled = true
 		_:
-			_btn_day_action.text = "✨ 結算中"
+			_btn_day_action.text = "✨ 結算"
 			_btn_day_action.disabled = true
 
 
@@ -531,15 +689,15 @@ func show_toast(msg: String) -> void:
 		return
 	_toast_label.text = msg
 	_toast_label.visible = true
-	_toast_timer = 2.6
+	_toast_timer = 2.8
 
 
 func _refresh_status() -> void:
 	if _status_label:
-		var phase_txt := "☀️ 備貨中" if GameState.day_phase == "PREP" else \
-			"🏮 營業中" if GameState.day_phase == "OPEN" else \
-			"🌙 打烊收尾" if GameState.day_phase == "CLOSING" else "✨ 結算"
-		_status_label.text = "Day %d [%s] | 🪙 %d | 💖 %d | 溫馨小費 +%d" % [
+		var phase_txt := "☀️ 備貨" if GameState.day_phase == "PREP" else \
+			"🏮 營業" if GameState.day_phase == "OPEN" else \
+			"🌙 收尾" if GameState.day_phase == "CLOSING" else "✨ 結算"
+		_status_label.text = "Day %d [%s] | 🪙 %d | 💖 %d | 小費 +%d" % [
 			GameState.day, phase_txt, GameState.coins, GameState.hearts, GameState.get_cozy_tip_bonus()
 		]
 
@@ -548,7 +706,7 @@ func _on_layout_mode_changed(active: bool) -> void:
 	if _layout_bar:
 		_layout_bar.visible = active
 	if _btn_layout:
-		_btn_layout.text = "✅ 完成裝修 (B)" if active else "🛠️ 裝修 (B)"
+		_btn_layout.text = "✅ 完成 (B)" if active else "🛠️ 裝修 (B)"
 
 
 func _on_held_item_changed(p_idx: int, item: Dictionary) -> void:

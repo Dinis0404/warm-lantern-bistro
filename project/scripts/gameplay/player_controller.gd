@@ -14,6 +14,9 @@ signal feedback_message(msg: String)
 signal held_item_changed(player_index: int, item: Dictionary)
 
 var held_item: Dictionary = {}
+var remote_controlled: bool = false
+var _remote_target_pos: Vector3 = Vector3.ZERO
+var _remote_target_yaw: float = 0.0
 
 var _visual: Node3D
 var _hold_slot: Node3D
@@ -161,6 +164,12 @@ func _build_cute_chef_visual() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if remote_controlled:
+		global_position = global_position.lerp(_remote_target_pos, 14.0 * delta)
+		if _visual != null:
+			_visual.rotation.y = lerp_angle(_visual.rotation.y, _remote_target_yaw, 14.0 * delta)
+		return
+
 	if _layout_ctrl != null and _layout_ctrl.is_active:
 		velocity = Vector3.ZERO
 		if _highlighted_station != null:
@@ -198,6 +207,9 @@ func _physics_process(delta: float) -> void:
 
 	if player_index == 1 and Input.is_action_just_pressed("emote"):
 		trigger_emote("heart")
+	elif player_index == 2 and Input.is_key_pressed(KEY_SLASH):
+		if _emote_timer <= 0.0:
+			trigger_emote("heart")
 
 	if _emote_timer > 0.0:
 		_emote_timer -= delta
@@ -206,7 +218,19 @@ func _physics_process(delta: float) -> void:
 			_emote_label.visible = false
 
 
+func get_visual_yaw() -> float:
+	return _visual.rotation.y if _visual != null else 0.0
+
+
+func apply_remote_state(pos: Vector3, yaw: float, item: Dictionary) -> void:
+	_remote_target_pos = pos
+	_remote_target_yaw = yaw
+	if JSON.stringify(held_item) != JSON.stringify(item):
+		set_held_item(item)
+
+
 func set_held_item(new_item: Dictionary) -> void:
+	var was_empty := held_item.is_empty()
 	held_item = new_item.duplicate(true)
 	if _held_visual != null:
 		_held_visual.queue_free()
@@ -214,6 +238,10 @@ func set_held_item(new_item: Dictionary) -> void:
 	if not held_item.is_empty():
 		_held_visual = ItemVisuals.build_item_mesh(held_item)
 		_hold_slot.add_child(_held_visual)
+		if was_empty:
+			CozyAudio.play_pickup()
+	elif not was_empty:
+		CozyAudio.play_place()
 	held_item_changed.emit(player_index, held_item)
 
 
