@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/gameplay/bistro_world.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/gameplay/player_controller.gd" id="2_player"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/gameplay/customer_ai.gd" id="5_customer_ai"]
 [ext_resource type="Script" path="res://scripts/gameplay/day_cycle.gd" id="6_day_cycle"]
 [ext_resource type="Script" path="res://scripts/gameplay/grid_layout.gd" id="7_grid_layout"]
+[ext_resource type="Script" path="res://scripts/gameplay/perk_system.gd" id="8_perk_sys"]
 
 [node name="Main" type="Node3D"]
 
@@ -30,6 +31,10 @@ target_path = NodePath("../Player1")
 script = ExtResource("7_grid_layout")
 world_path = NodePath("../BistroWorld")
 camera_rig_path = NodePath("../CameraRig")
+
+[node name="PerkSystem" type="Node" parent="."]
+script = ExtResource("8_perk_sys")
+layout_controller_path = NodePath("../GridLayout")
 
 [node name="Player1" type="CharacterBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0.1, 0.8)
@@ -56,3 +61,4 @@ script = ExtResource("4_hud")
 player1_path = NodePath("../Player1")
 day_cycle_path = NodePath("../DayCycle")
 layout_controller_path = NodePath("../GridLayout")
+perk_system_path = NodePath("../PerkSystem")

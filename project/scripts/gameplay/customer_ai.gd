@@ -72,7 +72,7 @@ func _try_welcome_guest() -> void:
 			recipe_id = fav
 			pref_tag = str(reg.get("favorite_tag", ""))
 
-	var cust_node := _build_guest_visual(guest_name, guest_color, recipe_id, pref_tag)
+	var cust_node := _build_guest_visual(guest_id, guest_name, guest_color, recipe_id, pref_tag)
 	cust_node.position = table.position + Vector3(0.0, 0.0, 0.85)
 	cust_node.rotation.y = PI
 	add_child(cust_node)
@@ -139,7 +139,7 @@ func _pick_unlocked_recipe() -> String:
 	return GameState.unlocked_recipes[randi() % GameState.unlocked_recipes.size()]
 
 
-func _build_guest_visual(guest_name: String, color: Color, recipe_id: String, pref_tag: String) -> Node3D:
+func _build_guest_visual(guest_id: String, guest_name: String, color: Color, recipe_id: String, pref_tag: String) -> Node3D:
 	var root := Node3D.new()
 
 	var body := MeshInstance3D.new()
@@ -160,10 +160,46 @@ func _build_guest_visual(guest_name: String, color: Color, recipe_id: String, pr
 	head.mesh = sph
 	head.position.y = 1.02
 	var hmat := StandardMaterial3D.new()
-	hmat.albedo_color = Color("#fde4cf")
+	hmat.albedo_color = Color("#fff3e6") if guest_id == "guest_usagi" else Color("#fde4cf")
 	hmat.roughness = 0.65
 	head.material_override = hmat
 	root.add_child(head)
+
+	# 可愛動物耳朵（讓阿狸／小橘貓／白兔小姐一眼就認得出來！）
+	for ex in [-0.15, 0.15]:
+		var ear := MeshInstance3D.new()
+		if guest_id == "guest_usagi":
+			var ec := CapsuleMesh.new()
+			ec.radius = 0.055
+			ec.height = 0.28
+			ear.mesh = ec
+			ear.position = Vector3(ex * 0.8, 1.34, 0.0)
+			ear.material_override = hmat
+		elif guest_id == "guest_neko":
+			var ep := PrismMesh.new()
+			ep.size = Vector3(0.14, 0.16, 0.08)
+			ear.mesh = ep
+			ear.position = Vector3(ex, 1.24, 0.0)
+			ear.material_override = bmat
+		else:
+			var es := SphereMesh.new()
+			es.radius = 0.08
+			ear.mesh = es
+			ear.position = Vector3(ex * 1.1, 1.22, 0.0)
+			ear.material_override = bmat
+		root.add_child(ear)
+
+	# 眼睛與腮紅
+	var eye_mat := StandardMaterial3D.new()
+	eye_mat.albedo_color = Color("#3a2e25")
+	for ex in [-0.09, 0.09]:
+		var eye := MeshInstance3D.new()
+		var es := SphereMesh.new()
+		es.radius = 0.036
+		eye.mesh = es
+		eye.position = Vector3(ex, 1.05, 0.24)
+		eye.material_override = eye_mat
+		root.add_child(eye)
 
 	var rec := DataRegistry.get_recipe(recipe_id)
 	var pref_txt := CookingSystem.get_pref_label(pref_tag)

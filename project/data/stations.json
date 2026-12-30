@@ -107,6 +107,17 @@
     "interact_mode": "source",
     "source_item": "broth_shoyu"
   },
+  "soup_pot_miso": {
+    "id": "soup_pot_miso",
+    "name": "濃厚味噌高湯鍋",
+    "category": "kitchen",
+    "size": [1, 1],
+    "price": 180,
+    "cozy_bonus": 1,
+    "color": "#c98a4b",
+    "interact_mode": "source",
+    "source_item": "broth_miso"
+  },
   "chopping_board": {
     "id": "chopping_board",
     "name": "檜木料理砧板",

@@ -88,17 +88,50 @@ func _build_cute_chef_visual() -> void:
 	band.material_override = white_mat
 	_visual.add_child(band)
 
-	# 眼睛
+	# 眼睛與可愛腮紅
 	var eye_mat := StandardMaterial3D.new()
 	eye_mat.albedo_color = Color("#3a2e25")
+	var cheek_mat := StandardMaterial3D.new()
+	cheek_mat.albedo_color = Color("#ffb4a2")
 	for ex in [-0.11, 0.11]:
 		var eye := MeshInstance3D.new()
 		var es := SphereMesh.new()
-		es.radius = 0.05
+		es.radius = 0.048
 		eye.mesh = es
-		eye.position = Vector3(ex, 0.78, 0.31)
+		eye.position = Vector3(ex, 0.79, 0.31)
 		eye.material_override = eye_mat
 		_visual.add_child(eye)
+
+		var cheek := MeshInstance3D.new()
+		var cs := SphereMesh.new()
+		cs.radius = 0.042
+		cheek.mesh = cs
+		cheek.position = Vector3(ex * 1.65, 0.72, 0.29)
+		cheek.material_override = cheek_mat
+		_visual.add_child(cheek)
+
+	# 可愛圓短手與小木屐鞋
+	var shoe_mat := StandardMaterial3D.new()
+	shoe_mat.albedo_color = Color("#6f452d")
+	for sx in [-0.38, 0.38]:
+		var arm := MeshInstance3D.new()
+		var ac := CapsuleMesh.new()
+		ac.radius = 0.08
+		ac.height = 0.28
+		arm.mesh = ac
+		arm.position = Vector3(sx, 0.52, 0.08)
+		arm.rotation.z = 0.32 if sx < 0 else -0.32
+		arm.material_override = body_mat
+		_visual.add_child(arm)
+
+	for fx in [-0.14, 0.14]:
+		var foot := MeshInstance3D.new()
+		var fb := BoxMesh.new()
+		fb.size = Vector3(0.14, 0.1, 0.22)
+		foot.mesh = fb
+		foot.position = Vector3(fx, 0.05, 0.06)
+		foot.material_override = shoe_mat
+		_visual.add_child(foot)
 
 	# 手持物品掛載點
 	_hold_slot = Node3D.new()

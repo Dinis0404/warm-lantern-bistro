@@ -1,12 +1,14 @@
 extends CanvasLayer
-## 暖燈雙人小館 HUD（M3：日夜開店/打烊、動線裝修工具列、小館商店＋倉庫、當日溫馨結算）
+## 暖燈雙人小館 HUD（M4：日夜開店/打烊、動線裝修、商店＆倉庫、食譜與熟客圖鑑、靈感卡二選一、存檔）
 
 @export var player1_path: NodePath
 @export var day_cycle_path: NodePath
 @export var layout_controller_path: NodePath
+@export var perk_system_path: NodePath
 
 var _day_cycle: DayCycle
 var _layout_ctrl: GridLayoutController
+var _perk_sys: PerkSystem
 
 var _status_label: Label
 var _camera_label: Label
@@ -16,12 +18,18 @@ var _toast_timer: float = 0.0
 
 var _btn_day_action: Button
 var _btn_layout: Button
-var _btn_shop: Button
 var _layout_bar: HBoxContainer
 
 var _shop_panel: PanelContainer
 var _shop_list: VBoxContainer
 var _warehouse_list: VBoxContainer
+
+var _codex_panel: PanelContainer
+var _codex_recipes_list: VBoxContainer
+var _codex_guests_list: VBoxContainer
+
+var _perk_panel: PanelContainer
+var _perk_cards_box: HBoxContainer
 
 var _summary_panel: PanelContainer
 var _summary_text: Label
@@ -32,6 +40,8 @@ func _ready() -> void:
 		_day_cycle = get_node_or_null(day_cycle_path)
 	if not layout_controller_path.is_empty():
 		_layout_ctrl = get_node_or_null(layout_controller_path)
+	if not perk_system_path.is_empty():
+		_perk_sys = get_node_or_null(perk_system_path)
 
 	_build_ui()
 
@@ -52,6 +62,8 @@ func _ready() -> void:
 	if _layout_ctrl != null:
 		_layout_ctrl.layout_mode_changed.connect(_on_layout_mode_changed)
 		_layout_ctrl.layout_message.connect(show_toast)
+	if _perk_sys != null:
+		_perk_sys.perk_choices_ready.connect(_on_perk_choices_ready)
 
 	_refresh_status()
 	_refresh_day_button()
@@ -79,9 +91,9 @@ func _build_ui() -> void:
 	vbox.add_theme_constant_override("separation", 8)
 	margin.add_child(vbox)
 
-	# 頂部狀態與功能列
+	# 頂部狀態與按鈕列
 	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 10)
+	top_bar.add_theme_constant_override("separation", 8)
 	vbox.add_child(top_bar)
 
 	_status_label = _make_pill("")
@@ -96,13 +108,23 @@ func _build_ui() -> void:
 	_btn_day_action.pressed.connect(_on_day_action_pressed)
 	top_bar.add_child(_btn_day_action)
 
-	_btn_layout = _make_button("🛠️ 裝修動線 (B)")
+	_btn_layout = _make_button("🛠️ 裝修 (B)")
 	_btn_layout.pressed.connect(func(): if _layout_ctrl: _layout_ctrl.toggle_layout_mode())
 	top_bar.add_child(_btn_layout)
 
-	_btn_shop = _make_button("🛒 小館商店＆倉庫")
-	_btn_shop.pressed.connect(_toggle_shop_panel)
-	top_bar.add_child(_btn_shop)
+	var btn_shop := _make_button("🛒 商店＆倉庫")
+	btn_shop.pressed.connect(_toggle_shop_panel)
+	top_bar.add_child(btn_shop)
+
+	var btn_codex := _make_button("📖 圖鑑")
+	btn_codex.pressed.connect(_toggle_codex_panel)
+	top_bar.add_child(btn_codex)
+
+	var btn_save := _make_button("💾 存檔")
+	btn_save.pressed.connect(func():
+		if SaveManager.save_slot():
+			show_toast("已手動備份進度囉！"))
+	top_bar.add_child(btn_save)
 
 	# 次列：視角 + 手持 + 料理小抄
 	var sub_bar := HBoxContainer.new()
@@ -119,7 +141,7 @@ func _build_ui() -> void:
 	var recipe_hint := _make_pill("📖 拉麵=碗+熟麵+高湯+叉燒(+蛋加分) | 飯糰=碗+白飯+切鮭魚+海苔 | 抹茶=茶台直沖", 12)
 	vbox.add_child(recipe_hint)
 
-	# 提示 Toast
+	# 溫馨提示 Toast
 	_toast_label = _make_pill("", 16)
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast_label.add_theme_color_override("font_color", Color("#c8553d"))
@@ -131,7 +153,7 @@ func _build_ui() -> void:
 	mid_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(mid_spacer)
 
-	# 裝修模式專用工具列（進入裝修才出現）
+	# 裝修模式工具列
 	_layout_bar = HBoxContainer.new()
 	_layout_bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	_layout_bar.add_theme_constant_override("separation", 10)
@@ -151,11 +173,13 @@ func _build_ui() -> void:
 	_layout_bar.add_child(btn_done)
 
 	# 底部溫馨操作提示
-	var hint := _make_pill("P1: WASD / E互動 / Q比心  |  P2: 方向鍵 / Enter互動  |  V 雙視角  |  B 裝修動線  |  無倒數・絕不燒焦", 13)
+	var hint := _make_pill("P1: WASD / E互動 / Q比心  |  P2: 方向鍵 / Enter互動  |  V 雙視角  |  B 裝修  |  無倒數・絕不燒焦", 13)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(hint)
 
 	_build_shop_panel()
+	_build_codex_panel()
+	_build_perk_panel()
 	_build_summary_panel()
 
 
@@ -180,7 +204,7 @@ func _build_shop_panel() -> void:
 	var head := HBoxContainer.new()
 	root_v.add_child(head)
 	var title := Label.new()
-	title.text = "🛒 小館商店 & 倉庫（購買後隨時可裝修移動）"
+	title.text = "🛒 小館商店 & 倉庫"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var close_btn := _make_button("✕ 關閉")
@@ -197,7 +221,7 @@ func _build_shop_panel() -> void:
 	scroll.add_child(content)
 
 	var wh_hdr := Label.new()
-	wh_hdr.text = "📦 倉庫收納（點一下可重新擺回店裡）"
+	wh_hdr.text = "📦 倉庫收納（點一下可擺回店裡）"
 	content.add_child(wh_hdr)
 	_warehouse_list = VBoxContainer.new()
 	content.add_child(_warehouse_list)
@@ -207,6 +231,86 @@ func _build_shop_panel() -> void:
 	content.add_child(shop_hdr)
 	_shop_list = VBoxContainer.new()
 	content.add_child(_shop_list)
+
+
+func _build_codex_panel() -> void:
+	_codex_panel = PanelContainer.new()
+	_codex_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_codex_panel.custom_minimum_size = Vector2(580, 420)
+	_codex_panel.visible = false
+	add_child(_codex_panel)
+
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 18)
+	m.add_theme_constant_override("margin_top", 16)
+	m.add_theme_constant_override("margin_right", 18)
+	m.add_theme_constant_override("margin_bottom", 16)
+	_codex_panel.add_child(m)
+
+	var root_v := VBoxContainer.new()
+	root_v.add_theme_constant_override("separation", 10)
+	m.add_child(root_v)
+
+	var head := HBoxContainer.new()
+	root_v.add_child(head)
+	var title := Label.new()
+	title.text = "📖 小館圖鑑（食譜熟練度 & 熟客檔案）"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var close_btn := _make_button("✕ 關閉")
+	close_btn.pressed.connect(func(): _codex_panel.visible = false)
+	head.add_child(close_btn)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_v.add_child(scroll)
+
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 10)
+	scroll.add_child(content)
+
+	var r_hdr := Label.new()
+	r_hdr.text = "🍜 食譜熟練度"
+	content.add_child(r_hdr)
+	_codex_recipes_list = VBoxContainer.new()
+	content.add_child(_codex_recipes_list)
+
+	var g_hdr := Label.new()
+	g_hdr.text = "🐾 熟客圖鑑"
+	content.add_child(g_hdr)
+	_codex_guests_list = VBoxContainer.new()
+	content.add_child(_codex_guests_list)
+
+
+func _build_perk_panel() -> void:
+	_perk_panel = PanelContainer.new()
+	_perk_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_perk_panel.custom_minimum_size = Vector2(540, 250)
+	_perk_panel.visible = false
+	add_child(_perk_panel)
+
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 22)
+	m.add_theme_constant_override("margin_top", 18)
+	m.add_theme_constant_override("margin_right", 22)
+	m.add_theme_constant_override("margin_bottom", 18)
+	_perk_panel.add_child(m)
+
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	m.add_child(v)
+
+	var title := Label.new()
+	title.text = "✨ 小館靈感時刻！挑一張喜歡的暖心獎勵卡"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 18)
+	v.add_child(title)
+
+	_perk_cards_box = HBoxContainer.new()
+	_perk_cards_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_perk_cards_box.add_theme_constant_override("separation", 14)
+	v.add_child(_perk_cards_box)
 
 
 func _build_summary_panel() -> void:
@@ -242,6 +346,40 @@ func _build_summary_panel() -> void:
 	v.add_child(btn_next)
 
 
+func _refresh_codex_panel() -> void:
+	for c in _codex_recipes_list.get_children():
+		c.queue_free()
+	for c in _codex_guests_list.get_children():
+		c.queue_free()
+
+	for rid in DataRegistry.recipes.keys():
+		var rec: Dictionary = DataRegistry.recipes[rid]
+		var unlocked := GameState.unlocked_recipes.has(str(rid))
+		var cnt := int(GameState.recipe_mastery.get(str(rid), 0))
+		var stars := "★★★" if cnt >= 10 else ("★★☆" if cnt >= 5 else ("★☆☆" if cnt >= 1 else "☆☆☆"))
+		var lbl := Label.new()
+		lbl.text = "%s  |  %s  |  已製作 %d 次  (%s)" % [
+			str(rec.get("name", rid)),
+			"已解鎖" if unlocked else "🔒 透過靈感卡解鎖",
+			cnt,
+			stars,
+		]
+		_codex_recipes_list.add_child(lbl)
+
+	for reg in DataRegistry.customers.get("regulars", []):
+		var gid := str(reg.get("id", ""))
+		var visits := int(GameState.guests_met.get(gid, 0))
+		var fav_rec := DataRegistry.get_recipe(str(reg.get("favorite_recipe", "")))
+		var lbl := Label.new()
+		lbl.text = "%s（來訪 %d 次）— 最愛：%s｜%s" % [
+			str(reg.get("name", gid)),
+			visits,
+			str(fav_rec.get("name", "")),
+			str(reg.get("bio", "")),
+		]
+		_codex_guests_list.add_child(lbl)
+
+
 func _refresh_shop_panel() -> void:
 	for c in _warehouse_list.get_children():
 		c.queue_free()
@@ -251,7 +389,7 @@ func _refresh_shop_panel() -> void:
 	var wh: Array = GameState.layout.get("warehouse", [])
 	if wh.is_empty():
 		var empty_lbl := Label.new()
-		empty_lbl.text = "（目前倉庫是空的，裝修模式下按 X 可收納家具）"
+		empty_lbl.text = "（倉庫目前是空的，裝修模式下按 X 可收納家具）"
 		_warehouse_list.add_child(empty_lbl)
 	else:
 		for st_type in wh:
@@ -290,10 +428,36 @@ func _refresh_shop_panel() -> void:
 		_shop_list.add_child(row)
 
 
+func _on_perk_choices_ready(choices: Array) -> void:
+	for c in _perk_cards_box.get_children():
+		c.queue_free()
+	for perk in choices:
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(230, 140)
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		btn.text = "%s\n\n%s" % [str(perk.get("title", "")), str(perk.get("desc", ""))]
+		btn.pressed.connect(func():
+			_perk_panel.visible = false
+			if _perk_sys != null:
+				show_toast(_perk_sys.apply_perk(perk))
+				_refresh_status()
+		)
+		_perk_cards_box.add_child(btn)
+	_perk_panel.visible = true
+
+
 func _toggle_shop_panel() -> void:
+	_codex_panel.visible = false
 	_shop_panel.visible = not _shop_panel.visible
 	if _shop_panel.visible:
 		_refresh_shop_panel()
+
+
+func _toggle_codex_panel() -> void:
+	_shop_panel.visible = false
+	_codex_panel.visible = not _codex_panel.visible
+	if _codex_panel.visible:
+		_refresh_codex_panel()
 
 
 func _on_day_action_pressed() -> void:
@@ -384,7 +548,7 @@ func _on_layout_mode_changed(active: bool) -> void:
 	if _layout_bar:
 		_layout_bar.visible = active
 	if _btn_layout:
-		_btn_layout.text = "✅ 完成裝修 (B)" if active else "🛠️ 裝修動線 (B)"
+		_btn_layout.text = "✅ 完成裝修 (B)" if active else "🛠️ 裝修 (B)"
 
 
 func _on_held_item_changed(p_idx: int, item: Dictionary) -> void:
