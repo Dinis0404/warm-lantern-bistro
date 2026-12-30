@@ -1,0 +1,22 @@
+# Godot 4+ auto-generated cache & imports
+.godot/
+project/.godot/
+*.translation
+
+# Exported builds & binaries
+builds/
+exports/
+*.exe
+*.pck
+*.dmg
+*.AppImage
+
+# Local test saves & logs
+saves/
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/

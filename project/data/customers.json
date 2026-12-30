@@ -1,0 +1,28 @@
+{
+  "regulars": [
+    {
+      "id": "guest_tanuki",
+      "name": "阿狸先生",
+      "color": "#c99663",
+      "favorite_recipe": "ramen_shoyu",
+      "favorite_tag": "add_egg",
+      "bio": "每天下班都想喝一碗熱呼呼的醬油拉麵。"
+    },
+    {
+      "id": "guest_neko",
+      "name": "小橘貓",
+      "color": "#f4a261",
+      "favorite_recipe": "onigiri_salmon",
+      "favorite_tag": "extra_nori",
+      "bio": "最喜歡坐在窗邊安靜吃鮭魚飯糰。"
+    },
+    {
+      "id": "guest_usagi",
+      "name": "白兔小姐",
+      "color": "#f8edeb",
+      "favorite_recipe": "matcha",
+      "favorite_tag": "extra_warm",
+      "bio": "喜歡聞著抹茶香看書，從不趕時間。"
+    }
+  ]
+}

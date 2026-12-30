@@ -1,0 +1,32 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/bistro_world.gd" id="1_world"]
+[ext_resource type="Script" path="res://scripts/gameplay/player_controller.gd" id="2_player"]
+[ext_resource type="Script" path="res://scripts/gameplay/camera_rig.gd" id="3_camera"]
+[ext_resource type="Script" path="res://scripts/ui/m1_hud.gd" id="4_hud"]
+
+[node name="Main" type="Node3D"]
+
+[node name="BistroWorld" type="Node3D" parent="."]
+script = ExtResource("1_world")
+
+[node name="Player1" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0.1, 1.6)
+script = ExtResource("2_player")
+player_index = 1
+display_name = "P1 店長"
+outfit_color = Color(0.949, 0.518, 0.51, 1)
+
+[node name="Player2" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0.1, 1.6)
+script = ExtResource("2_player")
+player_index = 2
+display_name = "P2 夥伴"
+outfit_color = Color(0.518, 0.647, 0.616, 1)
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("3_camera")
+target_path = NodePath("../Player1")
+
+[node name="M1Hud" type="CanvasLayer" parent="."]
+script = ExtResource("4_hud")

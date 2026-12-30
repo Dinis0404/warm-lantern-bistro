@@ -1,0 +1,29 @@
+{
+  "stages": [
+    {
+      "id": "stage_1",
+      "name": "溫馨轉角小館",
+      "cols": 8,
+      "rows": 6,
+      "unlock_hearts": 0
+    },
+    {
+      "id": "stage_2",
+      "name": "和室包廂擴建",
+      "cols": 10,
+      "rows": 7,
+      "unlock_hearts": 30
+    },
+    {
+      "id": "stage_3",
+      "name": "櫻花露天庭院",
+      "cols": 12,
+      "rows": 8,
+      "unlock_hearts": 80
+    }
+  ],
+  "themes": {
+    "warm_oak": { "name": "暖色檜木地板", "kitchen": "#f5ebe0", "dining": "#d6a87c" },
+    "tatami_cozy": { "name": "清香榻榻米", "kitchen": "#f3e9dc", "dining": "#c7cf9b" }
+  }
+}

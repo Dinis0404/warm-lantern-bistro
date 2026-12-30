@@ -1,0 +1,70 @@
+{
+  "noodle_raw": {
+    "id": "noodle_raw",
+    "name": "生拉麵",
+    "color": "#f4dfa4",
+    "process": { "station": "noodle_boiler", "result": "noodle_cooked", "duration": 3.0 }
+  },
+  "noodle_cooked": {
+    "id": "noodle_cooked",
+    "name": "熟拉麵",
+    "color": "#f2cc7e"
+  },
+  "broth_shoyu": {
+    "id": "broth_shoyu",
+    "name": "醬油高湯",
+    "color": "#8c512c"
+  },
+  "broth_miso": {
+    "id": "broth_miso",
+    "name": "味噌高湯",
+    "color": "#c98a4b"
+  },
+  "chashu": {
+    "id": "chashu",
+    "name": "炙燒叉燒",
+    "color": "#a85d42"
+  },
+  "egg_soft": {
+    "id": "egg_soft",
+    "name": "溏心蛋",
+    "color": "#fff3d6"
+  },
+  "scallion": {
+    "id": "scallion",
+    "name": "青蔥花",
+    "color": "#74c69d"
+  },
+  "rice_cooked": {
+    "id": "rice_cooked",
+    "name": "熱騰騰白飯",
+    "color": "#fffdf7"
+  },
+  "salmon_raw": {
+    "id": "salmon_raw",
+    "name": "新鮮鮭魚",
+    "color": "#f28482",
+    "process": { "station": "chopping_board", "result": "salmon_slice", "duration": 1.6 }
+  },
+  "salmon_slice": {
+    "id": "salmon_slice",
+    "name": "鮭魚生魚片",
+    "color": "#ff9b85"
+  },
+  "nori": {
+    "id": "nori",
+    "name": "香脆海苔",
+    "color": "#2f3e46"
+  },
+  "matcha_powder": {
+    "id": "matcha_powder",
+    "name": "宇治抹茶粉",
+    "color": "#588157",
+    "process": { "station": "tea_station", "result": "matcha", "duration": 2.2 }
+  },
+  "matcha": {
+    "id": "matcha",
+    "name": "暖心熱抹茶",
+    "color": "#739e6f"
+  }
+}

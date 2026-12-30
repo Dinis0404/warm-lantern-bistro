@@ -1,0 +1,40 @@
+[
+  {
+    "id": "unlock_miso_ramen",
+    "title": "新食譜：濃厚味噌拉麵",
+    "desc": "解鎖味噌拉麵菜單，小館湯香四溢！",
+    "type": "recipe",
+    "recipe_id": "ramen_miso"
+  },
+  {
+    "id": "unlock_salmon_sushi",
+    "title": "新食譜：鮭魚握壽司拼盤",
+    "desc": "解鎖握壽司料理，吸引更多熟客光臨！",
+    "type": "recipe",
+    "recipe_id": "sushi_salmon"
+  },
+  {
+    "id": "gentle_simmer",
+    "title": "文火慢燉升級",
+    "desc": "煮麵與沖茶速度提升 30%，依然絕不燒焦。",
+    "type": "buff",
+    "stat": "cook_speed",
+    "amount": 0.3
+  },
+  {
+    "id": "warm_hospitality",
+    "title": "暖心款待口碑",
+    "desc": "每位客人額外多留 +20 金幣暖心小費！",
+    "type": "buff",
+    "stat": "bonus_tip",
+    "amount": 20
+  },
+  {
+    "id": "comfy_geta",
+    "title": "輕快木屐",
+    "desc": "兩人店內散步速度提升 20%。",
+    "type": "buff",
+    "stat": "move_speed",
+    "amount": 0.2
+  }
+]

@@ -1,0 +1,116 @@
+{
+  "counter": {
+    "id": "counter",
+    "name": "檜木工作台",
+    "category": "kitchen",
+    "size": [1, 1],
+    "price": 60,
+    "cozy_bonus": 0,
+    "color": "#d9ae7e",
+    "interact_mode": "surface"
+  },
+  "serve_bar": {
+    "id": "serve_bar",
+    "name": "傳菜木吧台",
+    "category": "bar",
+    "size": [1, 1],
+    "price": 90,
+    "cozy_bonus": 1,
+    "color": "#c99663",
+    "interact_mode": "surface"
+  },
+  "noodle_boiler": {
+    "id": "noodle_boiler",
+    "name": "溫控煮麵鍋",
+    "category": "kitchen",
+    "size": [1, 1],
+    "price": 180,
+    "cozy_bonus": 0,
+    "color": "#7f8c99",
+    "interact_mode": "auto_cook",
+    "burnable": false
+  },
+  "soup_pot": {
+    "id": "soup_pot",
+    "name": "慢燉高湯鍋",
+    "category": "kitchen",
+    "size": [1, 1],
+    "price": 160,
+    "cozy_bonus": 1,
+    "color": "#8c512c",
+    "interact_mode": "source",
+    "source_item": "broth_shoyu"
+  },
+  "chopping_board": {
+    "id": "chopping_board",
+    "name": "檜木料理砧板",
+    "category": "kitchen",
+    "size": [1, 1],
+    "price": 110,
+    "cozy_bonus": 0,
+    "color": "#e3c59f",
+    "interact_mode": "chop"
+  },
+  "rice_cooker": {
+    "id": "rice_cooker",
+    "name": "保溫電鍋",
+    "category": "kitchen",
+    "size": [1, 1],
+    "price": 140,
+    "cozy_bonus": 0,
+    "color": "#fff8ee",
+    "interact_mode": "source",
+    "source_item": "rice_cooked"
+  },
+  "tea_station": {
+    "id": "tea_station",
+    "name": "日式抹茶茶台",
+    "category": "bar",
+    "size": [1, 1],
+    "price": 150,
+    "cozy_bonus": 2,
+    "color": "#739e6f",
+    "interact_mode": "auto_brew",
+    "burnable": false
+  },
+  "sink": {
+    "id": "sink",
+    "name": "清水洗碗槽",
+    "category": "kitchen",
+    "size": [1, 1],
+    "price": 120,
+    "cozy_bonus": 0,
+    "color": "#b8d8e8",
+    "interact_mode": "wash"
+  },
+  "table_duo": {
+    "id": "table_duo",
+    "name": "溫馨雙人木桌",
+    "category": "dining",
+    "size": [1, 1],
+    "price": 140,
+    "cozy_bonus": 1,
+    "color": "#b07d52",
+    "interact_mode": "table"
+  },
+  "lantern_stand": {
+    "id": "lantern_stand",
+    "name": "和紙落地燈籠",
+    "category": "decor",
+    "size": [1, 1],
+    "price": 95,
+    "cozy_bonus": 3,
+    "color": "#ffdd99",
+    "interact_mode": "decor"
+  },
+  "bonsai": {
+    "id": "bonsai",
+    "name": "療癒小盆景",
+    "category": "decor",
+    "size": [1, 1],
+    "price": 80,
+    "cozy_bonus": 2,
+    "color": "#588157",
+    "interact_mode": "decor"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "ramen_shoyu": {
+    "id": "ramen_shoyu",
+    "name": "招牌醬油拉麵",
+    "category": "ramen",
+    "base_ingredients": ["noodle_cooked", "broth_shoyu", "chashu"],
+    "optional_tags": ["add_egg", "no_scallion"],
+    "price": 120,
+    "hearts": 3,
+    "unlocked_by_default": true
+  },
+  "onigiri_salmon": {
+    "id": "onigiri_salmon",
+    "name": "手捏鮭魚飯糰",
+    "category": "onigiri",
+    "base_ingredients": ["rice_cooked", "salmon_slice", "nori"],
+    "optional_tags": ["extra_nori"],
+    "price": 85,
+    "hearts": 2,
+    "unlocked_by_default": true
+  },
+  "matcha": {
+    "id": "matcha",
+    "name": "暖心熱抹茶",
+    "category": "drink",
+    "base_ingredients": ["matcha"],
+    "optional_tags": ["extra_warm"],
+    "price": 65,
+    "hearts": 2,
+    "unlocked_by_default": true
+  },
+  "ramen_miso": {
+    "id": "ramen_miso",
+    "name": "濃厚味噌拉麵",
+    "category": "ramen",
+    "base_ingredients": ["noodle_cooked", "broth_miso", "chashu", "egg_soft"],
+    "optional_tags": ["no_scallion", "extra_chashu"],
+    "price": 160,
+    "hearts": 4,
+    "unlocked_by_default": false
+  },
+  "sushi_salmon": {
+    "id": "sushi_salmon",
+    "name": "鮭魚握壽司拼盤",
+    "category": "sushi",
+    "base_ingredients": ["rice_cooked", "salmon_slice"],
+    "optional_tags": ["add_wasabi"],
+    "price": 145,
+    "hearts": 3,
+    "unlocked_by_default": false
+  }
+}
