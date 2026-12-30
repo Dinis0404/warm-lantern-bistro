@@ -19,6 +19,72 @@
     "color": "#c99663",
     "interact_mode": "surface"
   },
+  "bowl_rack": {
+    "id": "bowl_rack",
+    "name": "拉麵碗盤架",
+    "category": "kitchen",
+    "size": [1, 1],
+    "price": 70,
+    "cozy_bonus": 0,
+    "color": "#f5ebe0",
+    "interact_mode": "source",
+    "source_item": "bowl"
+  },
+  "crate_noodle": {
+    "id": "crate_noodle",
+    "name": "生拉麵籃",
+    "category": "kitchen",
+    "size": [1, 1],
+    "price": 60,
+    "cozy_bonus": 0,
+    "color": "#f4dfa4",
+    "interact_mode": "source",
+    "source_item": "noodle_raw"
+  },
+  "crate_chashu": {
+    "id": "crate_chashu",
+    "name": "叉燒與溏心蛋盒",
+    "category": "kitchen",
+    "size": [1, 1],
+    "price": 80,
+    "cozy_bonus": 0,
+    "color": "#b86b52",
+    "interact_mode": "source",
+    "source_item": "chashu"
+  },
+  "crate_egg": {
+    "id": "crate_egg",
+    "name": "溏心蛋籃",
+    "category": "kitchen",
+    "size": [1, 1],
+    "price": 75,
+    "cozy_bonus": 0,
+    "color": "#fff1cc",
+    "interact_mode": "source",
+    "source_item": "egg_soft"
+  },
+  "crate_salmon": {
+    "id": "crate_salmon",
+    "name": "鮮魚冰櫃",
+    "category": "kitchen",
+    "size": [1, 1],
+    "price": 95,
+    "cozy_bonus": 0,
+    "color": "#f28482",
+    "interact_mode": "source",
+    "source_item": "salmon_raw"
+  },
+  "crate_nori": {
+    "id": "crate_nori",
+    "name": "海苔罐",
+    "category": "kitchen",
+    "size": [1, 1],
+    "price": 60,
+    "cozy_bonus": 0,
+    "color": "#3d4e57",
+    "interact_mode": "source",
+    "source_item": "nori"
+  },
   "noodle_boiler": {
     "id": "noodle_boiler",
     "name": "溫控煮麵鍋",
@@ -32,7 +98,7 @@
   },
   "soup_pot": {
     "id": "soup_pot",
-    "name": "慢燉高湯鍋",
+    "name": "慢燉醬油高湯",
     "category": "kitchen",
     "size": [1, 1],
     "price": 160,
@@ -82,6 +148,16 @@
     "cozy_bonus": 0,
     "color": "#b8d8e8",
     "interact_mode": "wash"
+  },
+  "trash_bin": {
+    "id": "trash_bin",
+    "name": "分類回收桶",
+    "category": "kitchen",
+    "size": [1, 1],
+    "price": 40,
+    "cozy_bonus": 0,
+    "color": "#84a59d",
+    "interact_mode": "trash"
   },
   "table_duo": {
     "id": "table_duo",

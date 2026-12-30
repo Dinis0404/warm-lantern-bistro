@@ -188,77 +188,25 @@ func rebuild_stations_from_state() -> void:
 
 func _spawn_station_node(entry: Dictionary) -> void:
 	var uid := str(entry.get("uid", ""))
-	var st_type := str(entry.get("type", "counter"))
 	var gx := int(entry.get("gx", 0))
 	var gz := int(entry.get("gz", 0))
-	var rot := int(entry.get("rot", 0))
+	var st := StationNode.new()
+	st.setup(entry, grid_to_world(gx, gz))
+	_stations_root.add_child(st)
+	station_nodes[uid] = st
 
-	var def := DataRegistry.get_station(st_type)
-	var base_col := Color(str(def.get("color", "#d9ae7e")))
 
-	var body := StaticBody3D.new()
-	body.name = uid
-	body.position = grid_to_world(gx, gz)
-	body.rotation.y = float(rot) * PI * 0.5
-
-	var s := TILE_SIZE * 0.86
-	var mesh_inst := MeshInstance3D.new()
-	if st_type == "table_duo":
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.62
-		cyl.bottom_radius = 0.58
-		cyl.height = 0.82
-		mesh_inst.mesh = cyl
-		mesh_inst.position.y = 0.41
-	elif st_type == "lantern_stand":
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.24
-		cyl.bottom_radius = 0.28
-		cyl.height = 1.45
-		mesh_inst.mesh = cyl
-		mesh_inst.position.y = 0.72
-		var mat := _make_mat(base_col, 0.4)
-		mat.emission_enabled = true
-		mat.emission = Color("#ffbe55")
-		mat.emission_energy_multiplier = 0.9
-		mesh_inst.material_override = mat
-	elif st_type == "bonsai":
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.42
-		cyl.bottom_radius = 0.3
-		cyl.height = 0.9
-		mesh_inst.mesh = cyl
-		mesh_inst.position.y = 0.45
-	else:
-		var box := BoxMesh.new()
-		box.size = Vector3(s, 0.9, s)
-		mesh_inst.mesh = box
-		mesh_inst.position.y = 0.45
-
-	if mesh_inst.material_override == null:
-		mesh_inst.material_override = _make_mat(base_col, 0.65)
-	body.add_child(mesh_inst)
-
-	# 家具名稱 3D 標牌（M1 方便辨識動線與配置）
-	var label := Label3D.new()
-	label.text = str(def.get("name", st_type))
-	label.pixel_size = 0.006
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position = Vector3(0.0, 1.35, 0.0)
-	label.modulate = Color("#4a3f35")
-	label.outline_modulate = Color("#fff8f0")
-	label.outline_size = 8
-	body.add_child(label)
-
-	var col := CollisionShape3D.new()
-	var cbox := BoxShape3D.new()
-	cbox.size = Vector3(s, 0.95, s)
-	col.shape = cbox
-	col.position.y = 0.48
-	body.add_child(col)
-
-	_stations_root.add_child(body)
-	station_nodes[uid] = body
+func find_nearest_station(world_pos: Vector3, facing_dir: Vector3, max_dist: float = 1.95) -> StationNode:
+	var probe := world_pos + facing_dir * 0.55
+	var best: StationNode = null
+	var best_d := max_dist
+	for st in station_nodes.values():
+		if st is StationNode:
+			var d := Vector2(st.global_position.x - probe.x, st.global_position.z - probe.z).length()
+			if d < best_d:
+				best_d = d
+				best = st
+	return best
 
 
 func _make_mat(color: Color, roughness: float = 0.7) -> StandardMaterial3D:

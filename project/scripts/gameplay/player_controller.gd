@@ -6,16 +6,33 @@ extends CharacterBody3D
 @export var display_name: String = "店長"
 @export var outfit_color: Color = Color("#f28482")
 @export var base_speed: float = 4.8
+@export var world_path: NodePath
+@export var customer_ai_path: NodePath
+
+signal feedback_message(msg: String)
+signal held_item_changed(player_index: int, item: Dictionary)
+
+var held_item: Dictionary = {}
 
 var _visual: Node3D
+var _hold_slot: Node3D
+var _held_visual: Node3D
 var _emote_label: Label3D
 var _emote_timer: float = 0.0
 var _walk_bob: float = 0.0
+var _facing: Vector3 = Vector3(0.0, 0.0, 1.0)
+var _world: BistroWorld
+var _customer_ai: CustomerAI
+var _highlighted_station: StationNode = null
 
 
 func _ready() -> void:
 	_build_collision()
 	_build_cute_chef_visual()
+	if not world_path.is_empty():
+		_world = get_node_or_null(world_path)
+	if not customer_ai_path.is_empty():
+		_customer_ai = get_node_or_null(customer_ai_path)
 
 
 func _build_collision() -> void:
@@ -79,6 +96,11 @@ func _build_cute_chef_visual() -> void:
 		eye.material_override = eye_mat
 		_visual.add_child(eye)
 
+	# 手持物品掛載點
+	_hold_slot = Node3D.new()
+	_hold_slot.position = Vector3(0.0, 0.62, 0.56)
+	_visual.add_child(_hold_slot)
+
 	# 頭頂名字牌
 	var name_lbl := Label3D.new()
 	name_lbl.text = display_name
@@ -116,12 +138,19 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	if dir.length_squared() > 0.01:
+		_facing = dir.normalized()
 		var target_yaw := atan2(dir.x, dir.z)
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, 10.0 * delta)
 		_walk_bob += delta * 11.0
 		_visual.position.y = absf(sin(_walk_bob)) * 0.08
 	else:
 		_visual.position.y = lerpf(_visual.position.y, 0.0, 10.0 * delta)
+
+	_update_station_highlight()
+
+	var interact_action := "interact" if player_index == 1 else "p2_interact"
+	if Input.is_action_just_pressed(interact_action):
+		_try_interact()
 
 	if player_index == 1 and Input.is_action_just_pressed("emote"):
 		trigger_emote("heart")
@@ -131,6 +160,40 @@ func _physics_process(delta: float) -> void:
 		_emote_label.position.y = 1.85 + (1.2 - _emote_timer) * 0.25
 		if _emote_timer <= 0.0:
 			_emote_label.visible = false
+
+
+func set_held_item(new_item: Dictionary) -> void:
+	held_item = new_item.duplicate(true)
+	if _held_visual != null:
+		_held_visual.queue_free()
+		_held_visual = null
+	if not held_item.is_empty():
+		_held_visual = ItemVisuals.build_item_mesh(held_item)
+		_hold_slot.add_child(_held_visual)
+	held_item_changed.emit(player_index, held_item)
+
+
+func _update_station_highlight() -> void:
+	if _world == null or player_index != 1:
+		return
+	var near := _world.find_nearest_station(global_position, _facing)
+	if near != _highlighted_station:
+		if _highlighted_station != null:
+			_highlighted_station.set_highlighted(false)
+		_highlighted_station = near
+		if _highlighted_station != null:
+			_highlighted_station.set_highlighted(true)
+
+
+func _try_interact() -> void:
+	if _world == null:
+		return
+	var near := _world.find_nearest_station(global_position, _facing)
+	if near == null:
+		return
+	var msg := near.interact(self, _customer_ai)
+	if not msg.is_empty():
+		feedback_message.emit(msg)
 
 
 func trigger_emote(emote_id: String = "heart") -> void:

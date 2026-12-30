@@ -50,19 +50,47 @@ func _init_defaults() -> void:
 
 func get_default_layout() -> Array:
 	return [
-		{"uid": "st_01", "type": "noodle_boiler", "gx": 1, "gz": 0, "rot": 0},
-		{"uid": "st_02", "type": "soup_pot", "gx": 2, "gz": 0, "rot": 0},
-		{"uid": "st_03", "type": "chopping_board", "gx": 3, "gz": 0, "rot": 0},
-		{"uid": "st_04", "type": "rice_cooker", "gx": 0, "gz": 1, "rot": 1},
-		{"uid": "st_05", "type": "sink", "gx": 0, "gz": 2, "rot": 1},
-		{"uid": "st_06", "type": "serve_bar", "gx": 3, "gz": 2, "rot": 1},
-		{"uid": "st_07", "type": "counter", "gx": 3, "gz": 3, "rot": 1},
-		{"uid": "st_08", "type": "tea_station", "gx": 3, "gz": 4, "rot": 1},
-		{"uid": "st_09", "type": "table_duo", "gx": 5, "gz": 1, "rot": 0},
-		{"uid": "st_10", "type": "table_duo", "gx": 5, "gz": 4, "rot": 0},
-		{"uid": "st_11", "type": "bonsai", "gx": 7, "gz": 0, "rot": 0},
-		{"uid": "st_12", "type": "lantern_stand", "gx": 7, "gz": 5, "rot": 0},
+		# 後廚上排：生麵 -> 煮麵鍋 -> 高湯 -> 叉燒 -> 溏心蛋
+		{"uid": "st_01", "type": "crate_noodle", "gx": 0, "gz": 0, "rot": 0},
+		{"uid": "st_02", "type": "noodle_boiler", "gx": 1, "gz": 0, "rot": 0},
+		{"uid": "st_03", "type": "soup_pot", "gx": 2, "gz": 0, "rot": 0},
+		{"uid": "st_04", "type": "crate_chashu", "gx": 3, "gz": 0, "rot": 0},
+		{"uid": "st_05", "type": "crate_egg", "gx": 4, "gz": 0, "rot": 0},
+		# 後廚左側：碗盤架、電鍋、鮮魚、砧板、海苔、水槽、回收桶
+		{"uid": "st_06", "type": "bowl_rack", "gx": 0, "gz": 1, "rot": 1},
+		{"uid": "st_07", "type": "rice_cooker", "gx": 0, "gz": 2, "rot": 1},
+		{"uid": "st_08", "type": "crate_salmon", "gx": 0, "gz": 3, "rot": 1},
+		{"uid": "st_09", "type": "chopping_board", "gx": 0, "gz": 4, "rot": 1},
+		{"uid": "st_10", "type": "crate_nori", "gx": 0, "gz": 5, "rot": 1},
+		{"uid": "st_11", "type": "sink", "gx": 1, "gz": 5, "rot": 2},
+		{"uid": "st_12", "type": "trash_bin", "gx": 2, "gz": 5, "rot": 2},
+		# 傳菜吧台與抹茶茶台（廚房與用餐區交界）
+		{"uid": "st_13", "type": "serve_bar", "gx": 4, "gz": 2, "rot": 1},
+		{"uid": "st_14", "type": "counter", "gx": 4, "gz": 3, "rot": 1},
+		{"uid": "st_15", "type": "tea_station", "gx": 4, "gz": 4, "rot": 1},
+		# 用餐區與溫馨裝飾
+		{"uid": "st_16", "type": "table_duo", "gx": 6, "gz": 1, "rot": 0},
+		{"uid": "st_17", "type": "table_duo", "gx": 6, "gz": 4, "rot": 0},
+		{"uid": "st_18", "type": "bonsai", "gx": 7, "gz": 0, "rot": 0},
+		{"uid": "st_19", "type": "lantern_stand", "gx": 7, "gz": 5, "rot": 0},
 	]
+
+
+func get_cozy_tip_bonus() -> int:
+	var total := int(buffs.get("bonus_tip", 0))
+	for entry in layout.get("placed", []):
+		var def := DataRegistry.get_station(str(entry.get("type", "")))
+		total += int(def.get("cozy_bonus", 0)) * 5
+	return total
+
+
+func record_served_order(customer_id: String, recipe_id: String, earned_coins: int, earned_hearts: int) -> void:
+	coins += earned_coins
+	hearts += earned_hearts
+	total_served += 1
+	recipe_mastery[recipe_id] = int(recipe_mastery.get(recipe_id, 0)) + 1
+	if not customer_id.is_empty():
+		guests_met[customer_id] = int(guests_met.get(customer_id, 0)) + 1
 
 
 func set_day_phase(new_phase: String) -> void:
