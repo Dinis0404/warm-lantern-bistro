@@ -1,0 +1,46 @@
+name: Build & Publish Windows Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: "4.8-stable"
+      TEMPLATE_DIR: "${{ runner.temp }}/godot-templates"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.8 and Export Templates
+        run: |
+          mkdir -p "$TEMPLATE_DIR" "$HOME/.local/share/godot/export_templates/4.8.stable"
+          curl -sSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64 /usr/local/bin/godot
+          chmod +x /usr/local/bin/godot
+
+          curl -sSL -o /tmp/templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q /tmp/templates.tpz -d "$TEMPLATE_DIR"
+          mv "$TEMPLATE_DIR"/templates/* "$HOME/.local/share/godot/export_templates/4.8.stable/"
+
+      - name: Export Windows Desktop build
+        run: |
+          mkdir -p builds
+          godot --headless --path project --export-release "Windows Desktop" "../builds/WarmLanternBistro.exe"
+          cd builds
+          zip -r "WarmLanternBistro-Windows-${GITHUB_REF_NAME:-dev}.zip" WarmLanternBistro.exe
+
+      - name: Upload to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: builds/*.zip
+          generate_release_notes: true

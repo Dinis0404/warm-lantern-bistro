@@ -9,6 +9,7 @@ extends CharacterBody3D
 @export var world_path: NodePath
 @export var customer_ai_path: NodePath
 @export var layout_controller_path: NodePath
+@export var net_adapter_path: NodePath
 
 signal feedback_message(msg: String)
 signal held_item_changed(player_index: int, item: Dictionary)
@@ -28,6 +29,7 @@ var _facing: Vector3 = Vector3(0.0, 0.0, 1.0)
 var _world: BistroWorld
 var _customer_ai: CustomerAI
 var _layout_ctrl: GridLayoutController
+var _net: ENetAdapter
 var _highlighted_station: StationNode = null
 
 
@@ -40,6 +42,8 @@ func _ready() -> void:
 		_customer_ai = get_node_or_null(customer_ai_path)
 	if not layout_controller_path.is_empty():
 		_layout_ctrl = get_node_or_null(layout_controller_path)
+	if not net_adapter_path.is_empty():
+		_net = get_node_or_null(net_adapter_path)
 
 
 func _build_collision() -> void:
@@ -222,6 +226,10 @@ func get_visual_yaw() -> float:
 	return _visual.rotation.y if _visual != null else 0.0
 
 
+func get_facing_dir() -> Vector3:
+	return _facing
+
+
 func apply_remote_state(pos: Vector3, yaw: float, item: Dictionary) -> void:
 	_remote_target_pos = pos
 	_remote_target_yaw = yaw
@@ -258,6 +266,9 @@ func _update_station_highlight() -> void:
 
 
 func _try_interact() -> void:
+	if _net != null and _net.is_online and not _net.is_host:
+		_net.send_remote_interact(player_index)
+		return
 	if _world == null:
 		return
 	var near := _world.find_nearest_station(global_position, _facing)

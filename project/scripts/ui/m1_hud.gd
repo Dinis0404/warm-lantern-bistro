@@ -6,11 +6,13 @@ extends CanvasLayer
 @export var layout_controller_path: NodePath
 @export var perk_system_path: NodePath
 @export var net_adapter_path: NodePath
+@export var tutorial_system_path: NodePath
 
 var _day_cycle: DayCycle
 var _layout_ctrl: GridLayoutController
 var _perk_sys: PerkSystem
 var _net: ENetAdapter
+var _tutorial: TutorialSystem
 
 var _status_label: Label
 var _camera_label: Label
@@ -34,6 +36,12 @@ var _codex_guests_list: VBoxContainer
 var _coop_panel: PanelContainer
 var _coop_status_lbl: Label
 var _ip_input: LineEdit
+var _lan_ip_lbl: Label
+
+var _tutorial_panel: PanelContainer
+var _tut_title_lbl: Label
+var _tut_desc_lbl: Label
+var _tut_step_lbl: Label
 
 var _perk_panel: PanelContainer
 var _perk_cards_box: HBoxContainer
@@ -51,6 +59,8 @@ func _ready() -> void:
 		_perk_sys = get_node_or_null(perk_system_path)
 	if not net_adapter_path.is_empty():
 		_net = get_node_or_null(net_adapter_path)
+	if not tutorial_system_path.is_empty():
+		_tutorial = get_node_or_null(tutorial_system_path)
 
 	_build_ui()
 
@@ -75,6 +85,8 @@ func _ready() -> void:
 		_perk_sys.perk_choices_ready.connect(_on_perk_choices_ready)
 	if _net != null:
 		_net.status_message.connect(_on_net_status)
+	if _tutorial != null:
+		_tutorial.step_changed.connect(_on_tutorial_step_changed)
 
 	_refresh_status()
 	_refresh_day_button()
@@ -189,6 +201,13 @@ func _build_ui() -> void:
 	btn_coop.pressed.connect(_toggle_coop_panel)
 	top_bar.add_child(btn_coop)
 
+	var btn_tut := _make_button("❓ 教學")
+	btn_tut.tooltip_text = "重看新手教學"
+	btn_tut.pressed.connect(func():
+		if _tutorial:
+			_tutorial.start_tutorial())
+	top_bar.add_child(btn_tut)
+
 	var btn_save := _make_button("💾")
 	btn_save.tooltip_text = "立即手動存檔"
 	btn_save.pressed.connect(func():
@@ -259,6 +278,7 @@ func _build_ui() -> void:
 	_build_coop_panel(root_ctrl)
 	_build_perk_panel(root_ctrl)
 	_build_summary_panel(root_ctrl)
+	_build_tutorial_card(root_ctrl)
 
 
 func _build_shop_panel(parent: Control) -> void:
@@ -391,7 +411,27 @@ func _build_coop_panel(parent: Control) -> void:
 
 	_coop_status_lbl = Label.new()
 	_coop_status_lbl.text = "目前狀態：本機單人／同機雙人模式"
+	_coop_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_coop_status_lbl)
+
+	var ip_row := HBoxContainer.new()
+	ip_row.add_theme_constant_override("separation", 8)
+	v.add_child(ip_row)
+	_lan_ip_lbl = Label.new()
+	_lan_ip_lbl.text = "你的區域網 IP：%s（Port 7777）" % ENetAdapter.get_local_lan_ip()
+	_lan_ip_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ip_row.add_child(_lan_ip_lbl)
+	var btn_copy := _make_button("複製 IP")
+	btn_copy.pressed.connect(func():
+		DisplayServer.clipboard_set(ENetAdapter.get_local_lan_ip())
+		show_toast("已複製 IP：%s" % ENetAdapter.get_local_lan_ip()))
+	ip_row.add_child(btn_copy)
+
+	var tip_lbl := Label.new()
+	tip_lbl.text = "提示：同 Wi-Fi 輸入上方 IP 即可直連；遠端好友可搭配 Tailscale / Radmin VPN，完全免架伺服器！"
+	tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tip_lbl.add_theme_font_size_override("font_size", 12)
+	v.add_child(tip_lbl)
 
 	var btn_host := _make_button("🏡 建立小館房間（房主・Port 7777）")
 	btn_host.pressed.connect(func():
@@ -481,6 +521,68 @@ func _build_summary_panel(parent: Control) -> void:
 	var btn_next := _make_button("☀️ 迎接明天（已自動存檔）")
 	btn_next.pressed.connect(_on_next_day_pressed)
 	v.add_child(btn_next)
+
+
+func _build_tutorial_card(parent: Control) -> void:
+	_tutorial_panel = PanelContainer.new()
+	_tutorial_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_tutorial_panel.offset_left = -360
+	_tutorial_panel.offset_right = -18
+	_tutorial_panel.offset_top = 112
+	_tutorial_panel.offset_bottom = 278
+	_tutorial_panel.visible = false
+	parent.add_child(_tutorial_panel)
+
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 16)
+	m.add_theme_constant_override("margin_top", 12)
+	m.add_theme_constant_override("margin_right", 16)
+	m.add_theme_constant_override("margin_bottom", 12)
+	_tutorial_panel.add_child(m)
+
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	m.add_child(v)
+
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	_tut_title_lbl = Label.new()
+	_tut_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tut_title_lbl.add_theme_font_size_override("font_size", 15)
+	head.add_child(_tut_title_lbl)
+	_tut_step_lbl = Label.new()
+	_tut_step_lbl.add_theme_font_size_override("font_size", 13)
+	head.add_child(_tut_step_lbl)
+
+	_tut_desc_lbl = Label.new()
+	_tut_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tut_desc_lbl.add_theme_font_size_override("font_size", 13)
+	v.add_child(_tut_desc_lbl)
+
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_END
+	btns.add_theme_constant_override("separation", 8)
+	v.add_child(btns)
+	var btn_skip := _make_button("略過教學")
+	btn_skip.pressed.connect(func():
+		if _tutorial:
+			_tutorial.skip_tutorial())
+	btns.add_child(btn_skip)
+	var btn_next := _make_button("下一步 ▶")
+	btn_next.pressed.connect(func():
+		if _tutorial:
+			_tutorial.next_step())
+	btns.add_child(btn_next)
+
+
+func _on_tutorial_step_changed(vis: bool, title: String, desc: String, step_idx: int, total: int) -> void:
+	if _tutorial_panel == null:
+		return
+	_tutorial_panel.visible = vis
+	if vis:
+		_tut_title_lbl.text = title
+		_tut_desc_lbl.text = desc
+		_tut_step_lbl.text = "(%d/%d)" % [step_idx, total]
 
 
 func _close_all_modals() -> void:
